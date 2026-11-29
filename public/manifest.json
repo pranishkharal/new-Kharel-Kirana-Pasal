@@ -1,0 +1,18 @@
+{
+  "name": "New Kharel Kirana Pasal",
+  "short_name": "Kharel Kirana",
+  "description": "Authentic grocery store in Tulsipur-9, Beluwa, Dang. Over 9+ years of local trust. Order staples online for quick shop pickup.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#15803d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

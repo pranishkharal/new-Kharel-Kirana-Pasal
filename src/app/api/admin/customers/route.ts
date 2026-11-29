@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server';
+import { getCustomerLedgers } from '@/lib/data-store';
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get('search') || undefined;
+    const paymentFilter =
+      (searchParams.get('paymentFilter') as 'all' | 'unpaid' | 'pending_verification' | 'paid') ||
+      'all';
+
+    const customers = await getCustomerLedgers({ search, paymentFilter });
+
+    return NextResponse.json({
+      success: true,
+      count: customers.length,
+      data: customers,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, message: error.message || 'Failed to load customer payment ledger' },
+      { status: 500 }
+    );
+  }
+}
