@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import {
   Coins,
   Package,
@@ -14,9 +15,15 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { getDashboardStats, getAllOrders, getProducts } from '@/lib/data-store';
+import { getServerAdminSession } from '@/lib/security';
 
 
 export default async function AdminDashboardPage() {
+  const session = await getServerAdminSession();
+  if (!session) {
+    redirect('/admin/login');
+  }
+
   const stats = await getDashboardStats();
   const recentOrders = (await getAllOrders()).slice(0, 5);
   const lowStockProducts = (await getProducts({ includeInactive: false })).filter(

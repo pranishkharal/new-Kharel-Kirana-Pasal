@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getProducts, upsertProduct, getCategories } from '@/lib/data-store';
+import { logSecurityEvent, requireAdminAuth } from '@/lib/security';
+import { escapeCsvCell, sanitizeText } from '@/lib/sanitize';
+import { getClientIp } from '@/lib/rate-limit';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = requireAdminAuth(request, ['owner', 'admin']);
+  if ('response' in auth) return auth.response;
+
   try {
     const products = await getProducts({ includeInactive: true });
-    // Generate CSV string
     const headers = [
       'product_name',
       'nepali_name',
@@ -21,14 +26,14 @@ export async function GET() {
     ];
 
     const rows = products.map((p) => [
-      `"${p.name.replace(/"/g, '""')}"`,
-      `"${(p.nepali_name || '').replace(/"/g, '""')}"`,
-      `"${p.sku}"`,
-      `"${p.category_name || ''}"`,
-      `"${(p.description || '').replace(/"/g, '""')}"`,
+      escapeCsvCell(p.name),
+      escapeCsvCell(p.nepali_name || ''),
+      escapeCsvCell(p.sku),
+      escapeCsvCell(p.category_name || ''),
+      escapeCsvCell(p.description || ''),
       p.price,
       p.discount_price ?? '',
-      p.unit,
+      escapeCsvCell(p.unit),
       p.stock_quantity,
       p.low_stock_threshold,
       p.is_featured ? 'true' : 'false',
@@ -53,20 +58,21 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = requireAdminAuth(request, ['owner', 'admin']);
+  if ('response' in auth) return auth.response;
+
   try {
     const body = await request.json();
-    const { rows } = body; // Array of row objects from parsed CSV
+    const { rows } = body;
 
-    if (!Array.isArray(rows) || rows.length === 0) {
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > 2000) {
       return NextResponse.json(
-        { success: false, message: 'No records provided for import' },
+        { success: false, message: 'Provide between 1 and 2000 records for import' },
         { status: 400 }
       );
     }
 
     const categories = await getCategories();
-    const existingProducts = await getProducts({ includeInactive: true });
-    const existingSkuMap = new Set(existingProducts.map((p) => p.sku.toLowerCase()));
 
     const results = {
       total: rows.length,
@@ -77,16 +83,15 @@ export async function POST(request: Request) {
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const rowNum = i + 2; // header is row 1
+      const rowNum = i + 2;
 
-      const name = row.product_name?.trim();
-      const sku = row.sku?.trim();
-      const categoryName = row.category?.trim();
+      const name = sanitizeText(row.product_name, 120);
+      const sku = sanitizeText(row.sku, 40);
+      const categoryName = sanitizeText(row.category, 80);
       const price = parseFloat(row.price);
-      const unit = row.unit?.trim();
+      const unit = sanitizeText(row.unit, 30);
       const stock = parseInt(row.stock_quantity ?? '0', 10);
 
-      // Validation 1: Required fields
       if (!name || !sku || !unit) {
         results.failedCount++;
         results.errors.push({
@@ -97,7 +102,6 @@ export async function POST(request: Request) {
         continue;
       }
 
-      // Validation 2: Price validity
       if (isNaN(price) || price < 0) {
         results.failedCount++;
         results.errors.push({
@@ -108,30 +112,25 @@ export async function POST(request: Request) {
         continue;
       }
 
-      // Validation 3: Match Category
       let matchedCategory = categories.find(
         (c) =>
-          c.name.toLowerCase() === categoryName?.toLowerCase() ||
-          c.slug.toLowerCase() === categoryName?.toLowerCase()
+          c.name.toLowerCase() === categoryName.toLowerCase() ||
+          c.slug.toLowerCase() === categoryName.toLowerCase()
       );
-
-      if (!matchedCategory) {
-        // Fallback to first category if unassigned
-        matchedCategory = categories[0];
-      }
+      if (!matchedCategory) matchedCategory = categories[0];
 
       try {
         await upsertProduct({
           name,
-          nepali_name: row.nepali_name?.trim() || undefined,
+          nepali_name: sanitizeText(row.nepali_name, 120) || undefined,
           sku,
           category_id: matchedCategory.id,
-          description: row.description?.trim() || '',
+          description: sanitizeText(row.description, 500),
           price,
           discount_price: row.discount_price ? parseFloat(row.discount_price) : null,
           unit,
           stock_quantity: isNaN(stock) ? 0 : Math.max(0, stock),
-          low_stock_threshold: row.low_stock_threshold ? parseInt(row.low_stock_threshold, 10) : 5,
+          low_stock_threshold: row.low_stock_threshold ? Math.max(0, parseInt(row.low_stock_threshold, 10)) : 5,
           is_featured: String(row.is_featured).toLowerCase() === 'true',
           is_active: String(row.is_active).toLowerCase() !== 'false',
         });
@@ -146,6 +145,14 @@ export async function POST(request: Request) {
         });
       }
     }
+
+    logSecurityEvent({
+      event: 'CSV_BULK_IMPORT',
+      actor: auth.session.username,
+      ip: getClientIp(request),
+      details: `Imported ${results.successCount}/${results.total} rows (${results.failedCount} failed).`,
+      severity: 'info',
+    });
 
     return NextResponse.json({ success: true, data: results });
   } catch (error: any) {

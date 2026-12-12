@@ -258,7 +258,7 @@ export default function CheckoutPage() {
             </a>
 
             <Link
-              href={`/receipt/${orderSuccess.id}`}
+              href={`/receipt/${orderSuccess.id}${orderSuccess.receipt_token ? `?token=${encodeURIComponent(orderSuccess.receipt_token)}` : ''}`}
               target="_blank"
               className="inline-flex items-center justify-center gap-2 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs py-3 px-5 rounded-xl border border-stone-300 transition-all"
             >

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -14,24 +14,121 @@ import {
   Menu,
   X,
   ShieldCheck,
-  Coins,
-  FileText,
   Users,
+  LogOut,
+  Lock,
 } from 'lucide-react';
+import { AdminRole } from '@/lib/security-types';
+
+interface AuthUser {
+  id: string;
+  username: string;
+  full_name: string;
+  role: AdminRole;
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname() || '';
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  const isLoginRoute = pathname === '/admin/login';
+
+  useEffect(() => {
+    if (isLoginRoute) {
+      setAuthChecked(true);
+      return;
+    }
+
+    fetch('/api/admin/auth/me')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.authenticated || !data.user) {
+          router.replace('/admin/login');
+        } else {
+          setAuthUser(data.user);
+          setAuthChecked(true);
+        }
+      })
+      .catch(() => {
+        router.replace('/admin/login');
+      });
+  }, [isLoginRoute, pathname, router]);
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
+
+  if (!authChecked || !authUser) {
+    return (
+      <div className="min-h-screen bg-stone-950 text-stone-300 flex items-center justify-center p-4 text-xs">
+        <div className="flex items-center gap-2">
+          <Lock className="w-4 h-4 text-emerald-400 animate-pulse" />
+          <span>Verifying encrypted admin session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  const handleLogout = async () => {
+    await fetch('/api/admin/auth/logout', { method: 'POST' });
+    setAuthUser(null);
+    router.replace('/admin/login');
+    router.refresh();
+  };
 
   const navItems = [
-    { name: 'Dashboard Overview', href: '/admin', icon: LayoutDashboard },
-    { name: 'Order Management', href: '/admin/orders', icon: Package },
-    { name: 'Customers & Payments', href: '/admin/customers', icon: Users },
-    { name: 'Product Catalog', href: '/admin/products', icon: ShoppingBag },
-    { name: 'Inventory & Stock Logs', href: '/admin/inventory', icon: Layers },
-    { name: 'CSV Bulk Import/Export', href: '/admin/import', icon: FileSpreadsheet },
-    { name: 'Shop Business Settings', href: '/admin/settings', icon: Settings },
-  ];
+    {
+      name: 'Dashboard Overview',
+      href: '/admin',
+      icon: LayoutDashboard,
+      roles: ['owner', 'admin', 'staff', 'cashier'],
+    },
+    {
+      name: 'Order Management',
+      href: '/admin/orders',
+      icon: Package,
+      roles: ['owner', 'admin', 'staff', 'cashier'],
+    },
+    {
+      name: 'Customers & Payments',
+      href: '/admin/customers',
+      icon: Users,
+      roles: ['owner', 'admin', 'staff', 'cashier'],
+    },
+    {
+      name: 'Product Catalog',
+      href: '/admin/products',
+      icon: ShoppingBag,
+      roles: ['owner', 'admin'],
+    },
+    {
+      name: 'Inventory & Stock Logs',
+      href: '/admin/inventory',
+      icon: Layers,
+      roles: ['owner', 'admin', 'staff'],
+    },
+    {
+      name: 'CSV Bulk Import/Export',
+      href: '/admin/import',
+      icon: FileSpreadsheet,
+      roles: ['owner', 'admin'],
+    },
+    {
+      name: 'Shop Business Settings',
+      href: '/admin/settings',
+      icon: Settings,
+      roles: ['owner'],
+    },
+    {
+      name: 'Staff & Security Center',
+      href: '/admin/security',
+      icon: ShieldCheck,
+      roles: ['owner', 'admin', 'staff', 'cashier'],
+    },
+  ].filter((item) => item.roles.includes(authUser.role));
 
   return (
     <div className="min-h-screen bg-stone-100 flex flex-col md:flex-row">
@@ -40,7 +137,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-emerald-400" />
           <span className="font-extrabold text-sm tracking-wide">
-            NKP Owner Portal
+            NKP Admin ({authUser.role.toUpperCase()})
           </span>
         </div>
         <button
@@ -59,22 +156,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         } md:block w-full md:w-64 bg-stone-900 text-stone-300 flex-shrink-0 md:min-h-screen border-r border-stone-800 flex flex-col justify-between`}
       >
         <div className="p-5 space-y-6">
-          {/* Brand & Badge */}
+          {/* Brand & Signed-In Role Badge */}
           <div className="border-b border-stone-800 pb-4">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-black text-sm">
                 NK
               </div>
-              <div>
-                <h2 className="font-black text-white text-sm">New Kharel Kirana</h2>
-                <span className="text-[10px] text-amber-400 font-bold block">
-                  Owner & Staff Management
+              <div className="min-w-0">
+                <h2 className="font-black text-white text-sm truncate">New Kharel Kirana</h2>
+                <span className="text-[10px] text-amber-400 font-bold block truncate">
+                  {authUser.full_name} ({authUser.role.toUpperCase()})
                 </span>
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-[11px] text-stone-400 bg-stone-800/80 px-2 py-1 rounded">
-              <Store className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Tulsipur-9, Beluwa, Dang</span>
+            <div className="mt-3 flex items-center gap-1.5 text-[11px] text-emerald-300 bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-1 rounded-lg">
+              <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
+              <span>Protected Admin Session</span>
             </div>
           </div>
 
@@ -109,11 +206,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="flex items-center justify-center gap-2 w-full bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold py-2.5 rounded-xl transition-colors"
           >
             <Store className="w-4 h-4 text-emerald-400" />
-            View Live Customer Store
+            Customer Storefront
           </Link>
-          <div className="text-center text-[10px] text-stone-500 pt-1">
-            New Kharel Kirana • 9+ Yrs Trust
-          </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center justify-center gap-2 w-full bg-red-950/70 hover:bg-red-900/80 text-red-200 border border-red-800/60 text-xs font-bold py-2.5 rounded-xl transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out Safely
+          </button>
         </div>
       </aside>
 

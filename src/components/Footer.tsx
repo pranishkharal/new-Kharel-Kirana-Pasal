@@ -138,15 +138,6 @@ export default function Footer() {
                 Contact & Directions
               </Link>
             </li>
-            <li className="pt-2 border-t border-stone-800">
-              <Link
-                href="/admin"
-                className="text-stone-400 hover:text-white flex items-center gap-1 text-[11px]"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-stone-500" />
-                Owner / Staff Dashboard Login
-              </Link>
-            </li>
           </ul>
         </div>
       </div>

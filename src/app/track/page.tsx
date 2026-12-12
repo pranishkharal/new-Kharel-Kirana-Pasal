@@ -383,14 +383,16 @@ function OrderTrackerContent() {
               <h3 className="font-bold text-stone-900 text-sm">
                 Packed Items in Order
               </h3>
-              <Link
-                href={`/receipt/${selectedOrder.id}`}
-                target="_blank"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-emerald-700 bg-stone-100 px-3 py-1.5 rounded-lg"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                View / Print Slip
-              </Link>
+              {(selectedOrder as any).receipt_token && (
+                <Link
+                  href={`/receipt/${selectedOrder.id}?token=${encodeURIComponent((selectedOrder as any).receipt_token)}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-700 hover:text-emerald-700 bg-stone-100 px-3 py-1.5 rounded-lg"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  View / Print Slip
+                </Link>
+              )}
             </div>
 
             <div className="divide-y divide-stone-100 text-xs">

@@ -130,15 +130,6 @@ export default function Header() {
             )}
           </button>
 
-          {/* Admin link */}
-          <Link
-            href="/admin"
-            className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-stone-900 px-2 py-1 rounded hover:bg-stone-100 transition-colors"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Admin
-          </Link>
-
           {/* Mobile Menu Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -272,14 +263,6 @@ export default function Header() {
               className="p-2 rounded-lg hover:bg-stone-50"
             >
               About 9+ Years
-            </Link>
-            <Link
-              href="/admin"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-2 rounded-lg text-stone-500 hover:bg-stone-50 flex items-center gap-1"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Admin Portal
             </Link>
           </div>
 

@@ -1,31 +1,53 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
-import { Printer, Store, Phone, MapPin, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState, Suspense } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { Printer, Lock } from 'lucide-react';
 import { Order } from '@/types';
 
-export default function ReceiptPrintPage() {
+function ReceiptContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const id = params?.id as string;
+  const token = searchParams.get('token');
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [denied, setDenied] = useState(false);
 
   useEffect(() => {
     if (id) {
-      fetch(`/api/orders/${id}`)
-        .then((res) => res.json())
-        .then((data) => {
+      const url = token
+        ? `/api/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`
+        : `/api/orders/${encodeURIComponent(id)}`;
+      fetch(url)
+        .then(async (res) => {
+          if (res.status === 401 || res.status === 403) {
+            setDenied(true);
+            return;
+          }
+          const data = await res.json();
           if (data.success) {
             setOrder(data.data);
           }
         })
         .finally(() => setLoading(false));
     }
-  }, [id]);
+  }, [id, token]);
 
   if (loading) {
     return <div className="p-8 text-center text-xs">Loading receipt...</div>;
+  }
+
+  if (denied) {
+    return (
+      <div className="p-8 text-center text-xs text-stone-700 space-y-2 max-w-md mx-auto">
+        <Lock className="w-6 h-6 text-red-600 mx-auto" />
+        <p className="font-bold text-sm text-stone-900">Protected Order Receipt</p>
+        <p>
+          Access requires either an authorized staff login or the private verification link provided during checkout.
+        </p>
+      </div>
+    );
   }
 
   if (!order) {
@@ -156,5 +178,13 @@ export default function ReceiptPrintPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ReceiptPrintPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-xs">Loading receipt...</div>}>
+      <ReceiptContent />
+    </Suspense>
   );
 }

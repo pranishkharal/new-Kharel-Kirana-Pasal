@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getShopSettings, updateShopSettings } from '@/lib/data-store';
+import { logSecurityEvent, requireAdminAuth } from '@/lib/security';
+import { getClientIp } from '@/lib/rate-limit';
+import { sanitizeSafeUrl, sanitizeText } from '@/lib/sanitize';
 
 export async function GET() {
   try {
@@ -14,9 +17,68 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  // Strict Owner-Only access for shop identity, bank details, and QR URL
+  const auth = requireAdminAuth(request, ['owner']);
+  if ('response' in auth) return auth.response;
+
   try {
     const body = await request.json();
-    const updated = await updateShopSettings(body);
+
+    const sanitizedUpdate: Record<string, unknown> = {};
+    const textFields: Array<[string, number]> = [
+      ['shop_name', 120],
+      ['shop_name_nepali', 120],
+      ['tagline', 200],
+      ['address', 200],
+      ['landmark', 300],
+      ['phone', 30],
+      ['whatsapp', 30],
+      ['opening_time', 30],
+      ['closing_time', 30],
+      ['weekly_off_notes', 200],
+      ['pickup_instructions', 400],
+      ['bank_name', 100],
+      ['bank_branch', 100],
+      ['bank_account_name', 100],
+      ['bank_account_number', 60],
+      ['mobile_banking_instructions', 400],
+    ];
+
+    for (const [field, maxLen] of textFields) {
+      if (body[field] !== undefined) {
+        sanitizedUpdate[field] = body[field] === null ? null : sanitizeText(body[field], maxLen) || null;
+      }
+    }
+
+    if (body.is_accepting_orders !== undefined) {
+      sanitizedUpdate.is_accepting_orders = Boolean(body.is_accepting_orders);
+    }
+    if (body.mobile_banking_enabled !== undefined) {
+      sanitizedUpdate.mobile_banking_enabled = Boolean(body.mobile_banking_enabled);
+    }
+    if (body.min_order_amount !== undefined) {
+      const minAmt = Number(body.min_order_amount);
+      if (!isNaN(minAmt) && minAmt >= 0) {
+        sanitizedUpdate.min_order_amount = minAmt;
+      }
+    }
+    if (body.mobile_banking_qr_url !== undefined) {
+      sanitizedUpdate.mobile_banking_qr_url =
+        body.mobile_banking_qr_url === null
+          ? null
+          : sanitizeSafeUrl(body.mobile_banking_qr_url);
+    }
+
+    const updated = await updateShopSettings(sanitizedUpdate);
+
+    logSecurityEvent({
+      event: 'SHOP_SETTINGS_UPDATED',
+      actor: auth.session.username,
+      ip: getClientIp(request),
+      details: `Owner updated shop/payment settings (${Object.keys(sanitizedUpdate).join(', ')}).`,
+      severity: 'warning',
+    });
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error: any) {
     return NextResponse.json(

@@ -1,6 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getOrderById, updateOrderStatus, recordOrderPayment } from '@/lib/data-store';
 import { OrderStatus, PaymentStatus } from '@/types';
+import {
+  getAdminSessionFromRequest,
+  logSecurityEvent,
+  requireAdminAuth,
+  verifyReceiptToken,
+} from '@/lib/security';
+import { getClientIp } from '@/lib/rate-limit';
+import { sanitizeText } from '@/lib/sanitize';
 
 export async function GET(
   request: Request,
@@ -8,6 +16,19 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const { searchParams } = new URL(request.url);
+    const receiptToken = searchParams.get('token');
+
+    const session = getAdminSessionFromRequest(request);
+    const hasReceiptAccess = verifyReceiptToken(id, receiptToken);
+
+    if (!session && !hasReceiptAccess) {
+      return NextResponse.json(
+        { success: false, message: 'Unauthorized access to order details.' },
+        { status: 401 }
+      );
+    }
+
     const order = await getOrderById(id);
     if (!order) {
       return NextResponse.json(
@@ -28,6 +49,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = requireAdminAuth(request, ['owner', 'admin', 'staff', 'cashier']);
+  if ('response' in auth) return auth.response;
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -35,20 +59,56 @@ export async function PATCH(
     let updatedOrder = null;
 
     if (body.status) {
+      const validStatuses: OrderStatus[] = [
+        'pending',
+        'confirmed',
+        'preparing',
+        'ready_for_pickup',
+        'completed',
+        'cancelled',
+      ];
+      if (!validStatuses.includes(body.status)) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid order status' },
+          { status: 400 }
+        );
+      }
+
       updatedOrder = await updateOrderStatus(
         id,
         body.status as OrderStatus,
-        body.notes,
-        body.updated_by || 'staff'
+        sanitizeText(body.notes, 200),
+        `${auth.session.username} (${auth.session.role})`
       );
     }
 
     if (body.payment_status) {
+      const validPayments: PaymentStatus[] = [
+        'unpaid',
+        'pending_verification',
+        'paid',
+        'refunded',
+      ];
+      if (!validPayments.includes(body.payment_status)) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid payment status' },
+          { status: 400 }
+        );
+      }
+
       updatedOrder = await recordOrderPayment(
         id,
         body.payment_status as PaymentStatus,
-        body.updated_by || 'cashier'
+        `${auth.session.username} (${auth.session.role})`
       );
+
+      logSecurityEvent({
+        event: 'ORDER_PAYMENT_UPDATED',
+        actor: auth.session.username,
+        ip: getClientIp(request),
+        details: `Order ${updatedOrder.order_number} payment marked ${body.payment_status}.`,
+        severity: 'info',
+      });
     }
 
     if (!updatedOrder) {

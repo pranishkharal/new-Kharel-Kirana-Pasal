@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { CartProvider } from '@/context/CartContext';
-import Header from '@/components/Header';
-import Footer from '@/components/Footer';
-import CartDrawer from '@/components/CartDrawer';
+import StorefrontShell from '@/components/StorefrontShell';
 
 export const metadata: Metadata = {
   title: 'New Kharel Kirana Pasal | न्यु खरेल किराना पसल — Tulsipur-9 Beluwa, Dang',
@@ -45,12 +42,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-900"
       >
-        <CartProvider>
-          <Header />
-          <CartDrawer />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </CartProvider>
+        <StorefrontShell>{children}</StorefrontShell>
       </body>
     </html>
   );

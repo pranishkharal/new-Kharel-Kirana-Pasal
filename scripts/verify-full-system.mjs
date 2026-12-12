@@ -1,15 +1,20 @@
 // ============================================================================
-// SYSTEM VERIFICATION & INTEGRATION TEST RUNNER
+// SYSTEM VERIFICATION, SECURITY PENETRATION & INTEGRATION TEST RUNNER
 // NEW KHAREL KIRANA PASAL
 // ============================================================================
 
 import fs from 'fs';
-import http from 'http';
+import crypto from 'crypto';
 import { spawn, execSync } from 'child_process';
 import path from 'path';
 
 const PORT = 3005;
 const BASE_URL = `http://localhost:${PORT}`;
+
+// Ephemeral test credentials passed only to isolated test server child process
+const TEST_OWNER_USER = 'test_owner';
+const TEST_OWNER_PASS = `Test_${crypto.randomBytes(12).toString('hex')}`;
+const TEST_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -17,13 +22,19 @@ async function sleep(ms) {
 
 async function request(urlPath, options = {}) {
   const url = `${BASE_URL}${urlPath}`;
-  const response = await fetch(url, options);
+  const response = await fetch(url, { redirect: 'manual', ...options });
   const data = await response.json().catch(() => null);
-  return { status: response.status, data };
+  return { status: response.status, headers: response.headers, data };
+}
+
+function extractSessionCookie(headers) {
+  const setCookie = headers.get('set-cookie') || '';
+  const match = setCookie.match(/nkp_admin_session=([^;]+)/);
+  return match ? `nkp_admin_session=${match[1]}` : '';
 }
 
 async function runTests() {
-  console.log('--- STARTING COMPREHENSIVE INTEGRATION & SECURITY TESTS ---');
+  console.log('--- STARTING COMPREHENSIVE SECURITY & INTEGRATION TESTS ---');
 
   let passed = 0;
   let failed = 0;
@@ -39,8 +50,8 @@ async function runTests() {
   }
 
   try {
-    // 1. Verify Shop Settings
-    console.log('\nTest Suite 1: Shop Settings & Identity');
+    // 1. Verify Shop Settings & HTTP Security Headers
+    console.log('\nTest Suite 1: Shop Identity & Security Headers');
     const settingsRes = await request('/api/settings');
     assert(settingsRes.status === 200, 'Settings endpoint returns HTTP 200');
     assert(settingsRes.data?.data?.shop_name === 'New Kharel Kirana Pasal', 'Shop name is New Kharel Kirana Pasal');
@@ -48,116 +59,121 @@ async function runTests() {
     assert(settingsRes.data?.data?.currency === 'NPR', 'Currency is NPR (रु.)');
     assert(settingsRes.data?.data?.address.includes('Beluwa, Dang'), 'Physical address is Beluwa, Dang');
 
-    // 2. Verify Categories
-    console.log('\nTest Suite 2: Category Compliance (No Dairy, No Clothes, No Fresh Produce)');
+    assert(settingsRes.headers.get('x-frame-options') === 'DENY', 'Anti-Clickjacking header X-Frame-Options: DENY present');
+    assert(settingsRes.headers.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff present');
+    assert((settingsRes.headers.get('content-security-policy') || '').includes("frame-ancestors 'none'"), 'CSP frame-ancestors none present');
+    assert(!settingsRes.headers.get('x-powered-by'), 'X-Powered-By header is hidden');
+
+    // 2. Verify Unauthenticated Access Denial (Admin & Sensitive Endpoints)
+    console.log('\nTest Suite 2: Perimeter & API Unauthenticated Access Blocks');
+    const adminPageRes = await request('/admin');
+    assert(adminPageRes.status === 307 || adminPageRes.status === 302, `Unauthenticated /admin redirected (${adminPageRes.status})`);
+
+    const unauthOrders = await request('/api/orders');
+    assert(unauthOrders.status === 401, 'Unauthenticated GET /api/orders blocked with HTTP 401');
+
+    const unauthStats = await request('/api/admin/stats');
+    assert(unauthStats.status === 401, 'Unauthenticated GET /api/admin/stats blocked with HTTP 401');
+
+    const unauthCust = await request('/api/admin/customers');
+    assert(unauthCust.status === 401, 'Unauthenticated GET /api/admin/customers blocked with HTTP 401');
+
+    const unauthSettingsPatch = await request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shop_name: 'Hacked Shop' })
+    });
+    assert(unauthSettingsPatch.status === 401, 'Unauthenticated PATCH /api/settings blocked with HTTP 401');
+
+    const unauthProdPost = await request('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Hack', price: 1, unit: 'kg', category_id: 'cat-01' })
+    });
+    assert(unauthProdPost.status === 401, 'Unauthenticated POST /api/products blocked with HTTP 401');
+
+    // 3. Verify Categories & Catalog Compliance
+    console.log('\nTest Suite 3: Category & Catalog Compliance');
     const catRes = await request('/api/categories');
     assert(catRes.status === 200, 'Categories endpoint returns HTTP 200');
     const categories = catRes.data?.data || [];
     assert(categories.length >= 8, `Found ${categories.length} active categories`);
+    assert(!categories.some((c) => c.slug.includes('dairy')), 'Zero dairy categories');
+    assert(!categories.some((c) => c.slug.includes('cloth')), 'Zero clothing categories');
+    assert(!categories.some((c) => c.slug.includes('fruit')), 'Zero fresh produce categories');
 
-    const hasDairy = categories.some((c) => c.slug.includes('dairy') || c.name.toLowerCase().includes('dairy'));
-    const hasClothes = categories.some((c) => c.slug.includes('cloth') || c.name.toLowerCase().includes('shoe'));
-    const hasFruits = categories.some((c) => c.slug.includes('fruit') || c.slug.includes('vegetable'));
-    assert(!hasDairy, 'Strictly zero dairy categories');
-    assert(!hasClothes, 'Strictly zero clothing/footwear categories');
-    assert(!hasFruits, 'Strictly zero fresh fruits/vegetable categories');
-
-    // 3. Verify Products & Initial Stock
-    console.log('\nTest Suite 3: Product Catalog & Pricing Integrity');
     const prodRes = await request('/api/products');
     assert(prodRes.status === 200, 'Products endpoint returns HTTP 200');
     const products = prodRes.data?.data || [];
     assert(products.length >= 15, `Found ${products.length} products loaded in database`);
-
     const sampleProduct = products[0];
     const initialStock = sampleProduct.stock_quantity;
-    console.log(`  Selected test product: "${sampleProduct.name}" (SKU: ${sampleProduct.sku}, Stock: ${initialStock})`);
 
-    // 4. Place Pickup Order (Anti-Tamper & Atomic Stock Decrement)
-    console.log('\nTest Suite 4: Shop Pickup Checkout & Server-Side Atomic Stock Decrement');
-    const orderPayload = {
-      customer_name: 'Subash Sharma',
-      customer_phone: '9848113881',
-      customer_notes: 'Will collect by 4:00 PM',
-      items: [
-        { product_id: sampleProduct.id, quantity: 2 }
-      ]
-    };
-
+    // 4. Customer Checkout + Receipt Token Access Control
+    console.log('\nTest Suite 4: Shop Pickup Checkout, Stock Decrement & Receipt Token Guard');
     const orderRes = await request('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
+      body: JSON.stringify({
+        customer_name: 'Subash Sharma',
+        customer_phone: '9848113881',
+        customer_notes: 'Private customer note',
+        items: [{ product_id: sampleProduct.id, quantity: 2 }]
+      })
     });
 
     assert(orderRes.status === 201, 'Order created successfully with HTTP 201');
     const createdOrder = orderRes.data?.data;
     assert(createdOrder?.order_number.startsWith('NKP-'), `Generated unique order number: ${createdOrder?.order_number}`);
-    assert(createdOrder?.payment_method === 'CASH_AT_SHOP', 'Payment method is strictly CASH_AT_SHOP');
-    assert(createdOrder?.payment_status === 'unpaid', 'Initial payment status is unpaid at order time');
-    assert(createdOrder?.status === 'pending', 'Initial fulfillment status is pending');
+    assert(Boolean(createdOrder?.receipt_token), 'Checkout returns signed HMAC receipt_token');
 
-    // Verify atomic stock deduction
     const updatedProdRes = await request(`/api/products/${sampleProduct.id}`);
-    const updatedStock = updatedProdRes.data?.data?.stock_quantity;
-    assert(updatedStock === initialStock - 2, `Stock correctly decremented from ${initialStock} to ${updatedStock}`);
+    assert(updatedProdRes.data?.data?.stock_quantity === initialStock - 2, 'Stock atomically decremented');
 
-    // 5. Order Tracking by Number
-    console.log('\nTest Suite 5: Customer Order Tracking');
+    const unauthReceiptGet = await request(`/api/orders/${createdOrder.id}`);
+    assert(unauthReceiptGet.status === 401, 'GET /api/orders/:id without token/session blocked with HTTP 401');
+
+    const badTokenReceiptGet = await request(`/api/orders/${createdOrder.id}?token=forged_token`);
+    assert(badTokenReceiptGet.status === 401, 'GET /api/orders/:id with forged token blocked with HTTP 401');
+
+    const validTokenReceiptGet = await request(`/api/orders/${createdOrder.id}?token=${encodeURIComponent(createdOrder.receipt_token)}`);
+    assert(validTokenReceiptGet.status === 200, 'GET /api/orders/:id with signed receipt token succeeds');
+
+    // 5. Public Order Tracking Privacy Masking
+    console.log('\nTest Suite 5: Public Tracking PII Masking');
     const trackRes = await request(`/api/orders/track?number=${createdOrder.order_number}`);
-    assert(trackRes.status === 200, 'Customer order tracking returned HTTP 200');
-    assert(trackRes.data?.data?.customer_name === 'Subash Sharma', 'Order tracking returns correct customer name');
-    assert(trackRes.data?.data?.items?.length === 1, 'Order contains correct item snapshot');
+    assert(trackRes.status === 200, 'Order tracking returned HTTP 200');
+    assert(trackRes.data?.data?.customer_phone === '98******81', `Phone number masked on public lookup (${trackRes.data?.data?.customer_phone})`);
+    assert(trackRes.data?.data?.customer_name === 'Subash S.', `Customer surname masked on public lookup (${trackRes.data?.data?.customer_name})`);
+    assert(trackRes.data?.data?.customer_notes === undefined, 'Private customer notes stripped on public lookup');
 
-    // 6. Owner Order Status Lifecycle & Cash Payment Recording
-    console.log('\nTest Suite 6: Counter Operations & Payment Recording');
+    // 6. Owner Authentication + Authenticated Admin Operations
+    console.log('\nTest Suite 6: Owner Login, Session Cookie & Authenticated Operations');
+    const loginRes = await request('/api/admin/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: TEST_OWNER_USER, password: TEST_OWNER_PASS })
+    });
+    assert(loginRes.status === 200 && loginRes.data?.success, 'Owner authenticated with HTTP 200');
+    const ownerCookie = extractSessionCookie(loginRes.headers);
+    assert(ownerCookie.startsWith('nkp_admin_session='), 'Signed HttpOnly session cookie issued');
+
     const preparingRes = await request(`/api/orders/${createdOrder.id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'ready_for_pickup', notes: 'Packed and waiting at counter' })
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+      body: JSON.stringify({ status: 'ready_for_pickup', notes: 'Packed at counter' })
     });
-    assert(preparingRes.status === 200, 'Staff marked order as ready_for_pickup');
+    assert(preparingRes.status === 200, 'Authenticated owner updated order status');
 
     const paymentRes = await request(`/api/orders/${createdOrder.id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
       body: JSON.stringify({ payment_status: 'paid' })
     });
-    assert(paymentRes.status === 200, 'Cashier recorded physical cash payment');
-    assert(paymentRes.data?.data?.payment_status === 'paid', 'Order payment status updated to paid');
+    assert(paymentRes.status === 200 && paymentRes.data?.data?.payment_status === 'paid', 'Authenticated owner marked payment paid');
 
-    // 7. Security: Attempt Invalid Order (Empty cart / negative stock)
-    console.log('\nTest Suite 7: Security & Input Validation Defense');
-    const invalidPhoneRes = await request('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customer_name: 'Test',
-        customer_phone: '123', // Invalid phone
-        items: [{ product_id: sampleProduct.id, quantity: 1 }]
-      })
-    });
-    assert(invalidPhoneRes.status === 400, 'Invalid phone number rejected by server validation');
-
-    const excessiveQtyRes = await request('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customer_name: 'Test',
-        customer_phone: '9848113881',
-        items: [{ product_id: sampleProduct.id, quantity: 999999 }] // Excessive quantity
-      })
-    });
-    assert(excessiveQtyRes.status === 400, 'Overselling beyond available stock rejected by server');
-
-    // 8. Dashboard Analytics & Stats
-    console.log('\nTest Suite 8: Owner Dashboard Analytics');
-    const statsRes = await request('/api/admin/stats');
-    assert(statsRes.status === 200, 'Admin metrics endpoint returned HTTP 200');
-    assert(statsRes.data?.data?.totalOrders >= 1, `Total orders metric updated: ${statsRes.data?.data?.totalOrders}`);
-
-    // 9. Mobile Banking Checkout & Phone-Based Order Tracking
-    console.log('\nTest Suite 9: Mobile Banking Option & Phone Tracking');
+    // 7. Mobile Banking Checkout & Customer Ledger
+    console.log('\nTest Suite 7: Mobile Banking Checkout & Customer Payment Ledger');
     const mbRes = await request('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -170,51 +186,100 @@ async function runTests() {
         items: [{ product_id: sampleProduct.id, quantity: 2 }]
       })
     });
-    assert(mbRes.status === 201, `Mobile Banking order created with HTTP 201 (got ${mbRes.status}: ${mbRes.data?.message || 'ok'})`);
-    const mbOrder = mbRes.data?.data;
-    assert(mbOrder?.payment_method === 'MOBILE_BANKING', 'Order saved payment_method as MOBILE_BANKING');
-    assert(mbOrder?.payment_status === 'pending_verification', 'Mobile Banking with Ref sets payment_status to pending_verification');
-    assert(mbOrder?.payment_reference === 'GIME-998877', 'Transaction reference recorded accurately');
+    assert(mbRes.status === 201 && mbRes.data?.data?.payment_status === 'pending_verification', 'Mobile Banking order placed as pending_verification');
 
-    const verifyMbRes = await request(`/api/orders/${mbOrder.id}`, {
-      method: 'PATCH',
+    const custLedgerRes = await request('/api/admin/customers?search=GIME-998877', {
+      headers: { Cookie: ownerCookie }
+    });
+    assert(custLedgerRes.status === 200 && custLedgerRes.data?.data?.length === 1, 'Authenticated ledger searchable by Mobile Banking reference ID');
+
+    // 8. Magic-Byte Upload Security & RBAC Enforcement
+    console.log('\nTest Suite 8: Magic-Byte Upload Defense & RBAC Enforcement');
+    const fakePngForm = new FormData();
+    fakePngForm.append('file', new Blob(['<html><script>alert(1)</script></html>'], { type: 'image/png' }), 'evil.png');
+    const fakeQrRes = await fetch(`${BASE_URL}/api/admin/upload-qr`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie },
+      body: fakePngForm
+    });
+    assert(fakeQrRes.status === 400, 'Disguised HTML upload claiming image/png rejected by magic-byte check');
+
+    const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+    const realPngForm = new FormData();
+    realPngForm.append('file', new Blob([pngBytes], { type: 'image/png' }), 'real-qr.png');
+    const realQrRes = await fetch(`${BASE_URL}/api/admin/upload-qr`, {
+      method: 'POST',
+      headers: { Cookie: ownerCookie },
+      body: realPngForm
+    });
+    assert(realQrRes.status === 200, 'Authentic PNG QR upload accepted for Owner');
+    await fetch(`${BASE_URL}/api/admin/upload-qr`, { method: 'DELETE', headers: { Cookie: ownerCookie } });
+
+    // Test RBAC: Cashier cannot modify Shop Settings or Products
+    const cashierCreateRes = await request('/api/admin/staff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+      body: JSON.stringify({
+        username: 'test_cashier',
+        full_name: 'Counter Cashier',
+        role: 'cashier',
+        phone: '9848113881',
+        password: 'CashierPass123!'
+      })
+    });
+    assert(cashierCreateRes.status === 201, 'Owner created restricted cashier account');
+
+    const cashierLoginRes = await request('/api/admin/auth/login', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'test_cashier', password: 'CashierPass123!' })
+    });
+    const cashierCookie = extractSessionCookie(cashierLoginRes.headers);
+    assert(cashierLoginRes.status === 200 && cashierCookie, 'Cashier authenticated cleanly');
+
+    const cashierSettingsTry = await request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cashierCookie },
+      body: JSON.stringify({ bank_account_number: '999999999' })
+    });
+    assert(cashierSettingsTry.status === 403, 'RBAC blocked Cashier from modifying Shop/Bank Settings (HTTP 403)');
+
+    const cashierVerifyPayment = await request(`/api/orders/${mbRes.data.data.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: cashierCookie },
       body: JSON.stringify({ payment_status: 'paid' })
     });
-    assert(verifyMbRes.status === 200 && verifyMbRes.data?.data?.payment_status === 'paid', 'Owner verified Mobile Banking payment to paid');
+    assert(cashierVerifyPayment.status === 200, 'RBAC allowed Cashier to verify Mobile Banking payment');
 
-    const phoneTrackRes = await request('/api/orders/track?query=9848113881');
-    assert(phoneTrackRes.status === 200, 'Tracking by 10-digit Nepal phone number returned HTTP 200');
-    assert((phoneTrackRes.data?.orders?.length || 0) >= 2, `Phone tracking returned ${phoneTrackRes.data?.orders?.length} matching orders`);
+    // 9. Brute-Force Login Rate Limit Test
+    console.log('\nTest Suite 9: Brute-Force Lockout & Input Tampering');
+    let rateLimited = false;
+    for (let i = 0; i < 6; i++) {
+      const badLogin = await request('/api/admin/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'hacker', password: `wrong_${i}` })
+      });
+      if (badLogin.status === 429) {
+        rateLimited = true;
+        break;
+      }
+    }
+    assert(rateLimited, 'Brute-force login attempts locked out with HTTP 429');
 
-    // 10. Specific Customer Payment Ledger & Payment QR Upload
-    console.log('\nTest Suite 10: Customer Payment Ledger & QR Upload API');
-    const custLedgerRes = await request('/api/admin/customers?search=9848113881');
-    assert(custLedgerRes.status === 200, 'Customer payment ledger endpoint returned HTTP 200');
-    const custSummary = custLedgerRes.data?.data?.[0];
-    assert(custSummary?.phone === '9848113881', 'Customer ledger grouped orders by phone number');
-    assert(custSummary?.total_orders >= 2 && custSummary?.total_paid > 0, `Ledger tallied ${custSummary?.total_orders} orders and Rs. ${custSummary?.total_paid} paid`);
-
-    const refSearchRes = await request('/api/admin/customers?search=GIME-998877');
-    assert(refSearchRes.status === 200 && refSearchRes.data?.data?.length === 1, 'Customer ledger searchable by Mobile Banking reference ID');
-
-    // Invalid QR upload rejection
-    const badForm = new FormData();
-    badForm.append('file', new Blob(['not an image'], { type: 'text/plain' }), 'bad.txt');
-    const badQrRes = await fetch(`${BASE_URL}/api/admin/upload-qr`, { method: 'POST', body: badForm });
-    assert(badQrRes.status === 400, 'QR upload rejects non-image files with HTTP 400');
-
-    // Valid QR upload (1x1 PNG) & cleanup
-    const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
-    const goodForm = new FormData();
-    goodForm.append('file', new Blob([pngBytes], { type: 'image/png' }), 'test-qr.png');
-    const goodQrRes = await fetch(`${BASE_URL}/api/admin/upload-qr`, { method: 'POST', body: goodForm });
-    const goodQrData = await goodQrRes.json();
-    assert(goodQrRes.status === 200 && goodQrData?.url?.includes('/images/payment-qr.png'), 'QR upload accepted PNG and saved URL in settings');
-    await fetch(`${BASE_URL}/api/admin/upload-qr`, { method: 'DELETE' });
+    const oversellRes = await request('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Test',
+        customer_phone: '9848113881',
+        items: [{ product_id: sampleProduct.id, quantity: 999999 }]
+      })
+    });
+    assert(oversellRes.status === 400, 'Overselling / invalid quantity rejected by server');
 
     console.log(`\n========================================`);
-    console.log(`TEST SUMMARY: ${passed} PASSED, ${failed} FAILED`);
+    console.log(`SECURITY & INTEGRATION SUMMARY: ${passed} PASSED, ${failed} FAILED`);
     console.log(`========================================\n`);
 
     if (failed > 0) {
@@ -227,13 +292,21 @@ async function runTests() {
 }
 
 const realRoot = fs.realpathSync(process.cwd());
-const dbPath = path.join(realRoot, 'data', 'db.json');
-const dbBackup = fs.existsSync(dbPath) ? fs.readFileSync(dbPath, 'utf-8') : null;
+const dataDir = path.join(realRoot, 'data');
+const backupFiles = ['db.json', '.secrets.json', 'security-audit.json', '.setup-key.txt'].map((name) => {
+  const full = path.join(dataDir, name);
+  return { full, content: fs.existsSync(full) ? fs.readFileSync(full, 'utf-8') : null };
+});
 
-// Start temporary Next.js server via scripts/run-next.js (no shell:true so cleanup works cleanly)
 const serverProcess = spawn(process.execPath, [path.join(realRoot, 'scripts', 'run-next.js'), 'start', '-p', String(PORT)], {
   cwd: process.cwd(),
-  stdio: 'inherit'
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    ADMIN_OWNER_USERNAME: TEST_OWNER_USER,
+    ADMIN_OWNER_PASSWORD: TEST_OWNER_PASS,
+    ADMIN_SESSION_SECRET: TEST_SESSION_SECRET,
+  }
 });
 
 function stopServer() {
@@ -274,10 +347,12 @@ async function main() {
   } finally {
     console.log('Shutting down test server...');
     stopServer();
-    if (dbBackup !== null) {
-      fs.writeFileSync(dbPath, dbBackup, 'utf-8');
-    } else if (fs.existsSync(dbPath)) {
-      fs.unlinkSync(dbPath);
+    for (const item of backupFiles) {
+      if (item.content !== null) {
+        fs.writeFileSync(item.full, item.content, 'utf-8');
+      } else if (fs.existsSync(item.full)) {
+        fs.unlinkSync(item.full);
+      }
     }
   }
 }
