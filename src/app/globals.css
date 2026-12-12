@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f8f6;
-  --foreground: #111827;
+  /* Warm, soothing paper/oatmeal daylight palette — zero glare, high contrast for all ages */
+  --background: #f4f1ea;
+  --foreground: #1c1917;
   color-scheme: light;
 }
 
@@ -16,9 +17,11 @@
 @layer base {
   html,
   body {
-    background-color: #f6f8f6;
-    color: #111827;
+    background-color: #f4f1ea;
+    color: #1c1917;
     font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

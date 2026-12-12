@@ -30,23 +30,23 @@ export default function ContactPage() {
       </div>
 
       {/* Store Owners Welcome Banner */}
-      <div className="bg-white rounded-3xl border border-stone-200/80 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-center gap-5">
+      <div className="bg-[#fdfcf9] rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-center gap-5">
         <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-emerald-200 shrink-0 bg-stone-100">
           <Image
             src="/images/owners.webp"
             alt="Owners of New Kharel Kirana Pasal"
             fill
-            className="object-cover object-top"
+            className="object-cover object-center"
           />
         </div>
         <div className="space-y-1.5 text-center sm:text-left">
-          <span className="inline-block bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border border-emerald-200">
+          <span className="inline-block bg-emerald-50 text-[#14532d] text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full border border-emerald-200">
             Shop Owners • 9+ Years Serving You
           </span>
-          <h2 className="text-lg font-black text-stone-900">
+          <h2 className="text-lg sm:text-xl font-black text-stone-900">
             New Kharel Kirana Pasal (न्यु खरेल किराना पसल)
           </h2>
-          <p className="text-xs text-stone-600 leading-relaxed max-w-2xl">
+          <p className="text-sm text-stone-700 leading-relaxed max-w-2xl">
             तपाईंको अर्डर तयार गर्न र काउन्टरमा स्वागत गर्न हामी बिहान ६:३० देखि साँझ ७:३० बजेसम्म सधैं तत्पर छौं। पसल आउने बाटो वा सामान सम्बन्धी कुनै जिज्ञासा भए सिधै{' '}
             <a href="tel:9848113881" className="font-bold text-emerald-700 hover:underline">
               9848113881
@@ -147,49 +147,55 @@ export default function ContactPage() {
       </div>
 
       {/* 3. Detailed Directions Section */}
-      <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
+      <div
+        className="bg-[#14532d] text-[#fdfcf9] rounded-3xl p-8 sm:p-10 shadow-lg space-y-6"
+        style={{
+          backgroundColor: '#14532d',
+          backgroundImage: 'linear-gradient(135deg, #14532d 0%, #166534 58%, #115e59 100%)',
+        }}
+      >
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-extrabold">
             <Navigation className="w-3.5 h-3.5" />
             Navigation Guide (पसल आउने बाटो)
           </div>
-          <h2 className="text-2xl font-bold">
+          <h2 className="text-2xl sm:text-3xl font-black text-[#fdfcf9]">
             How to Reach New Kharel Kirana Pasal
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-stone-300">
-          <div className="bg-white/10 p-4 rounded-2xl space-y-2">
-            <span className="font-bold text-white text-sm block">1. From Tulsipur Pulchowk</span>
-            <p className="text-stone-300 leading-relaxed">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+          <div className="bg-[#fdfcf9] text-stone-900 p-5 rounded-2xl space-y-2 shadow-sm">
+            <span className="font-black text-[#14532d] text-base block">1. From Tulsipur Pulchowk</span>
+            <p className="text-stone-700 leading-relaxed">
               Head towards Beluwa via the main Pulchowk route toward Pateya Khola.
             </p>
           </div>
 
-          <div className="bg-white/10 p-4 rounded-2xl space-y-2">
-            <span className="font-bold text-white text-sm block">2. Cross Pateya Khola Bridge</span>
-            <p className="text-stone-300 leading-relaxed">
+          <div className="bg-[#fdfcf9] text-stone-900 p-5 rounded-2xl space-y-2 shadow-sm">
+            <span className="font-black text-[#14532d] text-base block">2. Cross Pateya Khola Bridge</span>
+            <p className="text-stone-700 leading-relaxed">
               Immediately after crossing Pateya Khola Pul (पतेया खोला पुल), take the road leading towards Dhakeri/Doghre.
             </p>
           </div>
 
-          <div className="bg-white/10 p-4 rounded-2xl space-y-2">
-            <span className="font-bold text-white text-sm block">3. Immediate Left Hand Side</span>
-            <p className="text-stone-300 leading-relaxed">
+          <div className="bg-[#fdfcf9] text-stone-900 p-5 rounded-2xl space-y-2 shadow-sm">
+            <span className="font-black text-[#14532d] text-base block">3. Immediate Left Hand Side</span>
+            <p className="text-stone-700 leading-relaxed">
               New Kharel Kirana Pasal is situated prominently on the left side of the street.
             </p>
           </div>
         </div>
 
-        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-stone-300">
-            If you need help finding us while on the road, call directly: <strong className="text-amber-300">9848113881</strong>
+        <div className="pt-3 border-t border-emerald-700/60 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-stone-100">
+            If you need help finding us while on the road, call directly: <strong className="text-amber-300 font-black">9848113881</strong>
           </p>
           <a
             href="tel:9848113881"
-            className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs py-2.5 px-5 rounded-xl transition-all"
+            className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-sm py-3 px-5 rounded-xl transition-all shadow-md"
           >
-            <Phone className="w-3.5 h-3.5" />
+            <Phone className="w-4 h-4" />
             Call Shop Now
           </a>
         </div>

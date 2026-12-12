@@ -44,9 +44,14 @@ export default function AboutPage() {
                 src="/images/owners.webp"
                 alt="Owners of New Kharel Kirana Pasal, Tulsipur-9 Beluwa, Dang"
                 fill
-                className="object-cover object-top"
+                className="object-cover object-center"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/90 via-stone-950/40 to-transparent p-4 text-white">
+              <div
+                className="absolute inset-x-0 bottom-0 p-4 text-white"
+                style={{
+                  background: 'linear-gradient(to top, rgba(12, 10, 9, 0.92), rgba(12, 10, 9, 0.45), transparent)',
+                }}
+              >
                 <span className="inline-block bg-amber-400 text-stone-950 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full mb-1">
                   Founders &amp; Owners
                 </span>
@@ -134,52 +139,58 @@ export default function AboutPage() {
       </div>
 
       {/* 3. Physical Shop Details Card */}
-      <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
-        <h3 className="text-xl font-bold text-amber-400">
+      <div
+        className="bg-[#14532d] text-[#fdfcf9] rounded-3xl p-8 sm:p-10 shadow-lg space-y-6"
+        style={{
+          backgroundColor: '#14532d',
+          backgroundImage: 'linear-gradient(135deg, #14532d 0%, #166534 58%, #115e59 100%)',
+        }}
+      >
+        <h3 className="text-xl sm:text-2xl font-black text-amber-300">
           Visit Us at Our Physical Store
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-stone-300">
-          <div className="space-y-1">
-            <p className="font-bold text-white flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-emerald-400" /> Exact Location:
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-stone-100">
+          <div className="space-y-1.5 bg-[#0c3b1e] p-4 rounded-2xl border border-emerald-700/60">
+            <p className="font-bold text-[#fdfcf9] flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-emerald-300" /> Exact Location:
             </p>
-            <p>Tulsipur-9, Beluwa, Dang, Nepal</p>
-            <p className="text-stone-400 text-[11px]">
+            <p className="font-semibold">Tulsipur-9, Beluwa, Dang, Nepal</p>
+            <p className="text-emerald-100 text-xs leading-relaxed">
               Pulchowk, Pateya Khola Pul pachhi Dhakeri/Doghre jane bato, left side
             </p>
           </div>
 
-          <div className="space-y-1">
-            <p className="font-bold text-white flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-emerald-400" /> Counter Timings:
+          <div className="space-y-1.5 bg-[#0c3b1e] p-4 rounded-2xl border border-emerald-700/60">
+            <p className="font-bold text-[#fdfcf9] flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-emerald-300" /> Counter Timings:
             </p>
-            <p>6:30 AM – 7:30 PM (Daily)</p>
-            <p className="text-stone-400 text-[11px]">
+            <p className="font-semibold">6:30 AM – 7:30 PM (Daily)</p>
+            <p className="text-emerald-100 text-xs leading-relaxed">
               (Saturday hours may vary; please call ahead)
             </p>
           </div>
 
-          <div className="space-y-1">
-            <p className="font-bold text-white flex items-center gap-1.5">
-              <Phone className="w-4 h-4 text-emerald-400" /> Direct Support:
+          <div className="space-y-1.5 bg-[#0c3b1e] p-4 rounded-2xl border border-emerald-700/60">
+            <p className="font-bold text-[#fdfcf9] flex items-center gap-1.5">
+              <Phone className="w-4 h-4 text-emerald-300" /> Direct Support:
             </p>
-            <p className="text-amber-300 font-bold text-sm">9848113881</p>
-            <p className="text-stone-400 text-[11px]">
+            <p className="text-amber-300 font-black text-base">9848113881</p>
+            <p className="text-emerald-100 text-xs leading-relaxed">
               Available on Mobile & WhatsApp
             </p>
           </div>
         </div>
 
-        <div className="pt-2 flex gap-3">
+        <div className="pt-2 flex flex-wrap gap-3">
           <Link
             href="/shop"
-            className="bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs py-3 px-6 rounded-xl shadow-md transition-all"
+            className="bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-sm py-3 px-6 rounded-xl shadow-md transition-all"
           >
             Browse Products & Order
           </Link>
           <Link
             href="/contact"
-            className="bg-stone-800 hover:bg-stone-700 text-white font-semibold text-xs py-3 px-6 rounded-xl border border-stone-700 transition-colors"
+            className="bg-[#fdfcf9] hover:bg-stone-100 text-[#14532d] font-extrabold text-sm py-3 px-6 rounded-xl transition-colors"
           >
             Get Detailed Directions
           </Link>
