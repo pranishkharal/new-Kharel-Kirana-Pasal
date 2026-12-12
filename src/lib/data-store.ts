@@ -24,6 +24,7 @@ import {
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+const DB_BACKUP_FILE = path.join(DATA_DIR, 'db.backup.json');
 
 interface DatabaseSchema {
   settings: ShopSettings;
@@ -520,23 +521,37 @@ const DEFAULT_PRODUCTS: Product[] = [
   },
 ];
 
-// Helper to safely load or initialize database
+function createInitialSchema(): DatabaseSchema {
+  return {
+    settings: DEFAULT_SETTINGS,
+    categories: DEFAULT_CATEGORIES,
+    products: DEFAULT_PRODUCTS,
+    inventoryLogs: [],
+    orders: [],
+    orderItems: [],
+    orderStatusHistory: [],
+  };
+}
+
+// Helper to safely load or recover database without wiping real store orders
 function getDb(): DatabaseSchema {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
   if (!fs.existsSync(DB_FILE)) {
-    const initialDb: DatabaseSchema = {
-      settings: DEFAULT_SETTINGS,
-      categories: DEFAULT_CATEGORIES,
-      products: DEFAULT_PRODUCTS,
-      inventoryLogs: [],
-      orders: [],
-      orderItems: [],
-      orderStatusHistory: [],
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialDb, null, 2), 'utf-8');
+    if (fs.existsSync(DB_BACKUP_FILE)) {
+      try {
+        const backupRaw = fs.readFileSync(DB_BACKUP_FILE, 'utf-8');
+        const recovered = JSON.parse(backupRaw);
+        saveDb(recovered);
+        return recovered;
+      } catch (backupErr) {
+        console.error('Failed to recover from db.backup.json:', backupErr);
+      }
+    }
+    const initialDb = createInitialSchema();
+    saveDb(initialDb);
     return initialDb;
   }
 
@@ -544,28 +559,55 @@ function getDb(): DatabaseSchema {
     const content = fs.readFileSync(DB_FILE, 'utf-8');
     return JSON.parse(content);
   } catch (err) {
-    console.error('Error reading DB_FILE, recreating default state:', err);
-    const initialDb: DatabaseSchema = {
-      settings: DEFAULT_SETTINGS,
-      categories: DEFAULT_CATEGORIES,
-      products: DEFAULT_PRODUCTS,
-      inventoryLogs: [],
-      orders: [],
-      orderItems: [],
-      orderStatusHistory: [],
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initialDb, null, 2), 'utf-8');
+    console.error('Error reading DB_FILE:', err);
+
+    // Preserve unreadable file for manual inspection before recovery
+    try {
+      const corruptCopy = `${DB_FILE}.corrupt.${Date.now()}`;
+      fs.copyFileSync(DB_FILE, corruptCopy);
+    } catch {
+      // ignore backup copy error
+    }
+
+    if (fs.existsSync(DB_BACKUP_FILE)) {
+      try {
+        const backupRaw = fs.readFileSync(DB_BACKUP_FILE, 'utf-8');
+        const recovered = JSON.parse(backupRaw);
+        saveDb(recovered);
+        return recovered;
+      } catch (backupErr) {
+        console.error('Backup recovery failed:', backupErr);
+      }
+    }
+
+    const initialDb = createInitialSchema();
+    saveDb(initialDb);
     return initialDb;
   }
 }
 
-// Atomic file write using temporary swap
+// Atomic file write using temporary swap + rolling local backup
 function saveDb(data: DatabaseSchema): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  const tempPath = `${DB_FILE}.tmp.${Date.now()}`;
-  fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+  const serialized = JSON.stringify(data, null, 2);
+
+  // Maintain valid rolling backup before updating primary DB
+  if (fs.existsSync(DB_FILE)) {
+    try {
+      const existing = fs.readFileSync(DB_FILE, 'utf-8');
+      JSON.parse(existing);
+      const backupTmp = `${DB_BACKUP_FILE}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+      fs.writeFileSync(backupTmp, existing, 'utf-8');
+      fs.renameSync(backupTmp, DB_BACKUP_FILE);
+    } catch {
+      // skip overwriting backup with broken file
+    }
+  }
+
+  const tempPath = `${DB_FILE}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+  fs.writeFileSync(tempPath, serialized, 'utf-8');
   fs.renameSync(tempPath, DB_FILE);
 }
 

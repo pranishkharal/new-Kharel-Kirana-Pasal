@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import FloatingCartBar from '@/components/FloatingCartBar';
+import CookieBanner from '@/components/CookieBanner';
 
 export default function StorefrontShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '';
@@ -24,6 +25,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
         {children}
       </main>
       <Footer />
+      <CookieBanner />
       <FloatingCartBar />
     </CartProvider>
   );
