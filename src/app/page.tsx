@@ -28,7 +28,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-12 sm:space-y-16 pb-16">
       {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-radial from-emerald-900 via-emerald-950 to-stone-950 text-white pt-12 pb-16 sm:pt-16 sm:pb-24">
+      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white pt-10 pb-14 sm:pt-14 sm:pb-20 shadow-md">
         {/* Decorative background glows */}
         <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -mb-12 -ml-12 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -172,50 +172,50 @@ export default async function HomePage() {
       {/* 2. 4 CORE PILLARS OF TRUST */}
       <section className="max-w-7xl mx-auto px-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-stone-900 text-sm">९+ वर्षको विश्वसनीयता</h4>
-              <p className="text-xs text-stone-500 mt-1">
+              <h4 className="font-bold text-stone-900 text-sm sm:text-base">९+ वर्षको विश्वसनीयता</h4>
+              <p className="text-xs sm:text-[13px] text-stone-600 mt-1 leading-relaxed">
                 More than 9 years of honest, dependable grocery service in Beluwa, Dang.
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-stone-900 text-sm">शुद्ध तथा ताजा सामान</h4>
-              <p className="text-xs text-stone-500 mt-1">
+              <h4 className="font-bold text-stone-900 text-sm sm:text-base">शुद्ध तथा ताजा सामान</h4>
+              <p className="text-xs sm:text-[13px] text-stone-600 mt-1 leading-relaxed">
                 Carefully sourced Jeera rice, authentic mustard oils, pulses, and quality flours.
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
               <Store className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-stone-900 text-sm">झन्झटरहित काउन्टर पिकअप</h4>
-              <p className="text-xs text-stone-500 mt-1">
+              <h4 className="font-bold text-stone-900 text-sm sm:text-base">झन्झटरहित काउन्टर पिकअप</h4>
+              <p className="text-xs sm:text-[13px] text-stone-600 mt-1 leading-relaxed">
                 Order in advance online. Your bag will be packed and waiting for pickup.
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-stone-100 text-stone-800 flex items-center justify-center shrink-0">
+          <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
               <Coins className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-stone-900 text-sm">पारदर्शी नगद कारोबार</h4>
-              <p className="text-xs text-stone-500 mt-1">
-                100% transparent pricing. Check your items in person and pay cash at pickup.
+              <h4 className="font-bold text-stone-900 text-sm sm:text-base">पारदर्शी कारोबार</h4>
+              <p className="text-xs sm:text-[13px] text-stone-600 mt-1 leading-relaxed">
+                100% transparent pricing. Inspect your items and pay via Cash or Mobile Banking.
               </p>
             </div>
           </div>
@@ -226,16 +226,16 @@ export default async function HomePage() {
       <section className="max-w-7xl mx-auto px-4 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200 pb-4">
           <div>
-            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+            <span className="text-xs font-extrabold text-emerald-700 uppercase tracking-wider">
               Browse by Department
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-0.5">
+            <h2 className="text-2xl sm:text-3xl font-black text-stone-900 mt-0.5">
               Shop Grocery Categories (सामानका वर्गहरू)
             </h2>
           </div>
           <Link
             href="/shop"
-            className="text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1"
+            className="text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-900 inline-flex items-center gap-1 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200"
           >
             Explore All Items ({allStaples.length})
             <ArrowRight className="w-4 h-4" />
@@ -247,23 +247,23 @@ export default async function HomePage() {
             <Link
               key={cat.id}
               href={`/shop?category=${cat.slug}`}
-              className="group bg-white rounded-2xl p-4 border border-stone-200/80 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group bg-white rounded-2xl p-4 border border-stone-200 hover:border-emerald-600 hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-stone-900 text-sm group-hover:text-emerald-700 transition-colors">
+                <h3 className="font-bold text-stone-900 text-sm sm:text-base group-hover:text-emerald-800 transition-colors">
                   {cat.name}
                 </h3>
-                <p className="text-xs text-stone-500 font-medium mt-0.5">
+                <p className="text-xs text-stone-700 font-semibold mt-0.5">
                   {cat.nepali_name}
                 </p>
               </div>
 
-              <div className="mt-4 pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
+              <div className="mt-4 pt-2 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-stone-600">
                 <span>{cat.product_count ?? 0} Items</span>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                <ChevronRight className="w-4 h-4 text-emerald-700 group-hover:translate-x-0.5 transition-all" />
               </div>
             </Link>
           ))}
@@ -354,7 +354,7 @@ export default async function HomePage() {
 
       {/* 6. PHYSICAL SHOP SPOTLIGHT & DIRECTIONS */}
       <section className="max-w-7xl mx-auto px-4">
-        <div className="bg-linear-to-br from-emerald-900 to-stone-950 text-white rounded-3xl p-6 sm:p-10 shadow-xl overflow-hidden relative">
+        <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl overflow-hidden relative">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-1.5 bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-bold">
@@ -414,7 +414,7 @@ export default async function HomePage() {
                   fill
                   className="object-cover object-top"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-stone-950/90 via-stone-950/40 to-transparent p-4">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/90 via-stone-950/40 to-transparent p-4">
                   <span className="inline-block bg-amber-400 text-stone-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1">
                     ★ 9+ Years Serving Beluwa
                   </span>

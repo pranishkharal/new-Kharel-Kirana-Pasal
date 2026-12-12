@@ -147,7 +147,7 @@ export default function ContactPage() {
       </div>
 
       {/* 3. Detailed Directions Section */}
-      <div className="bg-linear-to-br from-emerald-900 to-stone-950 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
+      <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 bg-amber-400 text-stone-950 px-3 py-1 rounded-full text-xs font-bold">
             <Navigation className="w-3.5 h-3.5" />

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 120" fill="none">
   <!-- Brand Emblem Badge -->
-  <g transform="translate(10, 10)">
+  <g transform="translate(8, 10)">
     <rect width="100" height="100" rx="24" fill="#15803d" />
-    <circle cx="50" cy="50" r="42" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" opacity="0.8" />
-    
+    <circle cx="50" cy="50" r="42" stroke="#fef08a" stroke-width="2" stroke-dasharray="4 3" opacity="0.85" />
+
     <!-- Grocery Bag with Grains -->
     <path d="M35 44 C35 34 65 34 65 44" stroke="#ffffff" stroke-width="4" stroke-linecap="round" fill="none"/>
     <path d="M30 44 L70 44 L66 82 C65.5 86 62 88 58 88 L42 88 C38 88 34.5 86 34 82 Z" fill="#ffffff"/>
@@ -13,33 +13,31 @@
     <ellipse cx="56" cy="56" rx="4" ry="2.5" transform="rotate(30 56 56)" fill="#d97706"/>
     <ellipse cx="44" cy="65" rx="4" ry="2.5" transform="rotate(-30 44 65)" fill="#d97706"/>
     <ellipse cx="56" cy="65" rx="4" ry="2.5" transform="rotate(30 56 65)" fill="#d97706"/>
-    <!-- Small star for trust -->
-    <polygon points="50,22 52,27 57,28 53,31 54,36 50,33 46,36 47,31 43,28 48,27" fill="#fef08a" />
+    <!-- Trust Star -->
+    <polygon points="50,21 52,26.5 57.5,27.5 53.5,31 54.5,36.5 50,33.5 45.5,36.5 46.5,31 42.5,27.5 48,26.5" fill="#fde047" />
   </g>
 
   <!-- Typography -->
-  <g transform="translate(125, 20)">
-    <!-- English Primary Name -->
-    <text x="0" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="900" fill="#0f172a" letter-spacing="-0.5">
-      NEW KHAREL
+  <g transform="translate(124, 20)">
+    <!-- English Primary Name (single text node with tspan prevents word collision) -->
+    <text x="0" y="32" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="900" letter-spacing="-0.3">
+      <tspan fill="#0f172a">NEW KHAREL </tspan>
+      <tspan fill="#15803d">KIRANA PASAL</tspan>
     </text>
-    <text x="175" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" fill="#15803d" letter-spacing="-0.5">
-      KIRANA PASAL
-    </text>
-    
+
     <!-- Nepali Traditional Secondary Name -->
-    <text x="2" y="55" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#b45309">
+    <text x="2" y="57" font-family="system-ui, -apple-system, 'Noto Sans Devanagari', sans-serif" font-size="16" font-weight="700" fill="#b45309">
       न्यु खरेल किराना पसल
     </text>
 
     <!-- Trust Badge Subtitle -->
-    <g transform="translate(2, 68)">
-      <rect width="115" height="20" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
-      <text x="8" y="14" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#166534">
+    <g transform="translate(0, 70)">
+      <rect width="124" height="22" rx="11" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+      <text x="62" y="15" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#166534" text-anchor="middle">
         ★ 9+ YEARS TRUST
       </text>
 
-      <text x="125" y="14" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#64748b">
+      <text x="134" y="15" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#475569">
         • Tulsipur-9, Beluwa, Dang
       </text>
     </g>

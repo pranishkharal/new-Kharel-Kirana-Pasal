@@ -46,7 +46,7 @@ export default function AboutPage() {
                 fill
                 className="object-cover object-top"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-stone-950/90 via-stone-950/40 to-transparent p-4 text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-stone-950/90 via-stone-950/40 to-transparent p-4 text-white">
                 <span className="inline-block bg-amber-400 text-stone-950 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full mb-1">
                   Founders &amp; Owners
                 </span>
@@ -134,7 +134,7 @@ export default function AboutPage() {
       </div>
 
       {/* 3. Physical Shop Details Card */}
-      <div className="bg-linear-to-br from-emerald-900 to-stone-950 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
+      <div className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg space-y-6">
         <h3 className="text-xl font-bold text-amber-400">
           Visit Us at Our Physical Store
         </h3>

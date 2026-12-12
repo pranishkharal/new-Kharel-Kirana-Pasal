@@ -69,7 +69,7 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 py-3 sm:py-3.5 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2 group shrink-0">
-          <div className="relative w-44 sm:w-56 h-12">
+          <div className="relative w-52 sm:w-64 h-12 sm:h-14">
             <Image
               src="/images/logo.svg"
               alt="New Kharel Kirana Pasal"

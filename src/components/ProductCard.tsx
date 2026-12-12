@@ -32,62 +32,63 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="group bg-white rounded-2xl border border-stone-200/80 hover:border-emerald-500/50 hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden relative">
-      {/* Badges */}
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-1 items-start">
-        {hasDiscount && (
-          <span className="bg-amber-500 text-stone-950 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full shadow-xs">
-            Save रु. {(product.price - (product.discount_price ?? 0)).toLocaleString('en-NP')}
-          </span>
-        )}
-        {product.is_featured && (
-          <span className="bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
-            Popular
-          </span>
-        )}
-      </div>
+    <div className="group bg-white rounded-2xl border border-stone-200 hover:border-emerald-500/70 hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden">
+      {/* Top Badge Strip (Dedicated space so pills never overlap product artwork) */}
+      <div className="px-3 pt-3 pb-1.5 bg-stone-50 flex items-center justify-between gap-1.5 min-h-8">
+        <div className="flex flex-wrap items-center gap-1">
+          {hasDiscount && (
+            <span className="bg-amber-400 text-stone-950 text-[10px] font-black uppercase px-2 py-0.5 rounded-full">
+              Save रु. {(product.price - (product.discount_price ?? 0)).toLocaleString('en-NP')}
+            </span>
+          )}
+          {product.is_featured && (
+            <span className="bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+              Popular
+            </span>
+          )}
+        </div>
 
-      {/* Stock Status Badge */}
-      <div className="absolute top-3 right-3 z-10">
-        {isOutOfStock ? (
-          <span className="bg-stone-200 text-stone-600 text-[10px] font-bold px-2 py-0.5 rounded-full">
-            Out of Stock
-          </span>
-        ) : isLowStock ? (
-          <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-            Only {product.stock_quantity} Left
-          </span>
-        ) : (
-          <span className="bg-emerald-50 text-emerald-700 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-200/60">
-            In Stock
-          </span>
-        )}
+        <div>
+          {isOutOfStock ? (
+            <span className="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+              Out of Stock
+            </span>
+          ) : isLowStock ? (
+            <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full">
+              Only {product.stock_quantity} Left
+            </span>
+          ) : (
+            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+              In Stock
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Image Thumbnail Link */}
       <Link
         href={`/product/${product.id}`}
-        className="relative w-full aspect-4/3 bg-stone-50 overflow-hidden flex items-center justify-center p-4"
+        className="relative w-full aspect-4/3 bg-stone-50 overflow-hidden flex items-center justify-center p-3 border-b border-stone-100"
       >
         <Image
           src={product.image_url || '/images/products/placeholder.svg'}
           alt={product.name}
           fill
-          className="object-contain p-4 group-hover:scale-105 transition-transform duration-300"
+          className="object-contain p-2 group-hover:scale-105 transition-transform duration-300"
         />
         <div className="absolute inset-0 bg-stone-900/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <span className="bg-white/90 text-stone-800 text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
-            <Eye className="w-3.5 h-3.5" /> View Details
+          <span className="bg-white/95 text-stone-900 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
+            <Eye className="w-3.5 h-3.5 text-emerald-700" /> View Details
           </span>
         </div>
       </Link>
 
       {/* Card Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+      <div className="p-4 flex-1 flex flex-col justify-between space-y-3 bg-white">
         <div>
           {/* Category Tag */}
           {product.category_name && (
-            <p className="text-[11px] font-medium text-emerald-700 uppercase tracking-wide">
+            <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
               {product.category_name}
             </p>
           )}
@@ -98,30 +99,30 @@ export default function ProductCard({ product }: ProductCardProps) {
               {product.name}
             </h3>
             {product.nepali_name && (
-              <p className="text-xs text-stone-500 font-medium line-clamp-1">
+              <p className="text-xs text-stone-700 font-semibold line-clamp-1 mt-0.5">
                 {product.nepali_name}
               </p>
             )}
           </Link>
 
-          <p className="text-xs text-stone-500 line-clamp-2 mt-1">
+          <p className="text-xs text-stone-600 line-clamp-2 mt-1 leading-relaxed">
             {product.description}
           </p>
         </div>
 
         {/* Pricing and Action Button */}
-        <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
+        <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
           <div>
-            <div className="flex items-baseline gap-1.5">
+            <div className="flex items-baseline gap-1">
               <span className="text-base sm:text-lg font-black text-emerald-800">
                 रु. {effectivePrice.toLocaleString('en-NP')}
               </span>
-              <span className="text-[11px] font-medium text-stone-500">
+              <span className="text-xs font-semibold text-stone-600">
                 / {product.unit}
               </span>
             </div>
             {hasDiscount && (
-              <span className="text-xs text-stone-400 line-through">
+              <span className="text-xs text-stone-500 line-through">
                 रु. {product.price.toLocaleString('en-NP')}
               </span>
             )}
@@ -136,7 +137,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 : addedAnimation
                 ? 'bg-emerald-600 text-white scale-95'
                 : currentQuantityInCart > 0
-                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200 border border-emerald-300'
                 : 'bg-emerald-700 text-white hover:bg-emerald-800 active:scale-95'
             }`}
           >
