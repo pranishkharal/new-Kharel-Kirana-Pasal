@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Store, AlertCircle } from 'lucide-react';
@@ -10,10 +10,24 @@ export default function CartDrawer() {
   const { cart, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, subtotal, totalItems } =
     useCart();
 
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
+
   if (!isCartOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-drawer-title"
+    >
       {/* Backdrop */}
       <div
         onClick={() => setIsCartOpen(false)}
@@ -27,7 +41,7 @@ export default function CartDrawer() {
           <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-emerald-700" />
-              <h2 className="text-base font-bold text-stone-900">
+              <h2 id="cart-drawer-title" className="text-base font-bold text-stone-900">
                 Your Shopping Cart ({totalItems})
               </h2>
             </div>

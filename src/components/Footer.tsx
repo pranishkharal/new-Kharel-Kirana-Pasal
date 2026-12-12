@@ -90,11 +90,11 @@ export default function Footer() {
                 </a>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-stone-400">Payment:</span>
-                <span className="font-semibold text-emerald-400">Cash at Shop Counter</span>
+                <span className="text-stone-300">Payment:</span>
+                <span className="font-semibold text-emerald-400">Cash or Mobile Banking</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-stone-400">Fulfillment:</span>
+                <span className="text-stone-300">Fulfillment:</span>
                 <span className="font-semibold text-white">Shop Pickup Only</span>
               </div>
             </div>
@@ -111,31 +111,46 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Col 4: Quick Links & Management */}
+        {/* Col 4: Quick Links & Legal */}
         <div className="space-y-3">
           <h4 className="text-white font-bold text-sm uppercase tracking-wider text-emerald-400">
-            Quick Navigation
+            Quick Links &amp; Policies
           </h4>
-          <ul className="space-y-2 text-xs">
+          <ul className="space-y-2 text-xs text-stone-200">
             <li>
-              <Link href="/shop" className="hover:text-emerald-400 transition-colors">
+              <Link href="/shop" className="hover:text-emerald-300 transition-colors">
                 Browse All Grocery Items (सबै किराना)
               </Link>
             </li>
             <li>
-              <Link href="/track" className="hover:text-emerald-400 transition-colors flex items-center gap-1">
+              <Link href="/track" className="hover:text-emerald-300 transition-colors flex items-center gap-1">
                 <FileText className="w-3.5 h-3.5 text-amber-400" />
                 Track Pickup Order Status
               </Link>
             </li>
             <li>
-              <Link href="/about" className="hover:text-emerald-400 transition-colors">
-                Our 9+ Years Heritage & Story
+              <Link href="/about" className="hover:text-emerald-300 transition-colors">
+                Our 9+ Years Heritage &amp; Story
               </Link>
             </li>
             <li>
-              <Link href="/contact" className="hover:text-emerald-400 transition-colors">
-                Contact & Directions
+              <Link href="/contact" className="hover:text-emerald-300 transition-colors">
+                Contact &amp; Directions
+              </Link>
+            </li>
+            <li className="pt-1 border-t border-stone-800">
+              <Link href="/privacy" className="hover:text-amber-300 transition-colors font-medium">
+                Privacy Policy &amp; Cookie Notice
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms" className="hover:text-amber-300 transition-colors font-medium">
+                Shop Pickup Terms (No Hidden Fees)
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy#deletion" className="hover:text-amber-300 transition-colors">
+                Request Data Deletion
               </Link>
             </li>
           </ul>
@@ -143,9 +158,9 @@ export default function Footer() {
       </div>
 
       {/* Copyright & Disclaimer Bar */}
-      <div className="max-w-7xl mx-auto px-4 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
+      <div className="max-w-7xl mx-auto px-4 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-300">
         <p>
-          © 2026 <strong>New Kharel Kirana Pasal</strong> (न्यु खरेल किराना पसल). All rights reserved.
+          © 2026 <strong>New Kharel Kirana Pasal</strong> (न्यु खरेल किराना पसल). All rights reserved. • रु. 0 Hidden Fees • Essential Bag Storage Only
         </p>
         <p className="flex items-center gap-1">
           Made for the local community of Tulsipur-9, Beluwa, Dang <Heart className="w-3 h-3 text-red-500 fill-red-500" />

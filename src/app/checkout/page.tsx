@@ -35,6 +35,7 @@ export default function CheckoutPage() {
   const [paymentBankName, setPaymentBankName] = useState('');
   const [paymentReference, setPaymentReference] = useState('');
   const [copiedAcc, setCopiedAcc] = useState(false);
+  const [pickupConsent, setPickupConsent] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -92,6 +93,11 @@ export default function CheckoutPage() {
 
     if (cart.length === 0) {
       setErrorMessage('Your cart is empty. Please add items before placing an order.');
+      return;
+    }
+
+    if (!pickupConsent) {
+      setErrorMessage('Please tick the Shop Pickup Terms & Privacy Notice confirmation box before placing your order.');
       return;
     }
 
@@ -576,6 +582,28 @@ export default function CheckoutPage() {
               />
             </div>
 
+            {/* Form Consent Checkbox */}
+            <label className="flex items-start gap-2.5 bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={pickupConsent}
+                onChange={(e) => setPickupConsent(e.target.checked)}
+                required
+                className="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-700 shrink-0"
+              />
+              <span>
+                I confirm this <strong>Shop Pickup</strong> order (zero online/hidden fees) and agree to the{' '}
+                <Link href="/terms" className="text-[#14532d] font-bold underline">
+                  Shop Pickup Terms
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" className="text-[#14532d] font-bold underline">
+                  Privacy Notice
+                </Link>
+                .
+              </span>
+            </label>
+
             {/* Submit Button */}
             <div className="pt-2">
               <button
@@ -651,6 +679,10 @@ export default function CheckoutPage() {
                 <span className="font-semibold text-emerald-700">Shop Pickup (Free)</span>
               </div>
               <div className="flex justify-between text-stone-600">
+                <span>Service / Hidden Fees:</span>
+                <span className="font-semibold text-emerald-700">रु. 0</span>
+              </div>
+              <div className="flex justify-between text-stone-600">
                 <span>Payment:</span>
                 <span className="font-semibold text-stone-900">
                   {paymentMethod === 'MOBILE_BANKING' ? 'Mobile Banking / QR' : 'Cash at Shop'}
@@ -664,7 +696,13 @@ export default function CheckoutPage() {
           </div>
 
           {/* Shop Pickup Reminder Card */}
-          <div className="bg-emerald-950 text-white rounded-3xl p-6 shadow-sm space-y-3 text-xs">
+          <div
+            className="bg-[#14532d] text-[#fdfcf9] rounded-3xl p-6 shadow-sm space-y-3 text-xs"
+            style={{
+              backgroundColor: '#14532d',
+              backgroundImage: 'linear-gradient(135deg, #14532d 0%, #166534 100%)',
+            }}
+          >
             <h4 className="font-bold text-amber-400 flex items-center gap-1.5 text-sm">
               <MapPin className="w-4 h-4" />
               Counter Collection Point

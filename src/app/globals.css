@@ -25,4 +25,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  :focus-visible {
+    outline: 3px solid #14532d;
+    outline-offset: 2px;
+  }
 }
