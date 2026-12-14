@@ -1,6 +1,21 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from 'next/font/google';
 import './globals.css';
 import StorefrontShell from '@/components/StorefrontShell';
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-devanagari',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'New Kharel Kirana Pasal | न्यु खरेल किराना पसल — Tulsipur-9 Beluwa, Dang',
@@ -37,10 +52,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className="h-full antialiased scroll-smooth">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`h-full antialiased scroll-smooth ${plusJakarta.variable} ${notoDevanagari.variable}`}
+    >
       <body
         suppressHydrationWarning
-        className="min-h-full flex flex-col bg-stone-50 text-stone-900 font-sans selection:bg-emerald-200 selection:text-emerald-900"
+        className="min-h-full flex flex-col bg-[#F6F2EA] text-[#1B1917] font-sans selection:bg-emerald-200 selection:text-emerald-950"
       >
         <StorefrontShell>{children}</StorefrontShell>
       </body>

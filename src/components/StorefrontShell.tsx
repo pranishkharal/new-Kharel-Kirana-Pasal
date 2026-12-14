@@ -21,7 +21,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
     <CartProvider>
       <Header />
       <CartDrawer />
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full min-w-0 max-w-full overflow-x-clip focus:outline-none">
         {children}
       </main>
       <Footer />

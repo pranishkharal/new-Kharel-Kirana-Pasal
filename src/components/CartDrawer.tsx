@@ -36,13 +36,13 @@ export default function CartDrawer() {
 
       {/* Drawer Panel */}
       <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
+        <div className="w-screen max-w-md bg-[#FFFDF9] shadow-2xl flex flex-col">
           {/* Header */}
-          <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+          <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-[#F6F2EA]">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-emerald-700" />
-              <h2 id="cart-drawer-title" className="text-base font-bold text-stone-900">
-                Your Shopping Cart ({totalItems})
+              <ShoppingBag className="w-5 h-5 text-[#114B2F]" />
+              <h2 id="cart-drawer-title" className="text-base font-extrabold text-[#1B1917]">
+                Your Pickup Bag ({totalItems})
               </h2>
             </div>
             <button
@@ -181,7 +181,7 @@ export default function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={() => setIsCartOpen(false)}
-                className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-md transition-all"
+                className="w-full flex items-center justify-center gap-2 bg-[#114B2F] hover:bg-[#17603C] text-[#FFFDF9] text-sm font-extrabold py-3 px-4 rounded-xl shadow-md transition-all"
               >
                 Proceed to Pickup Checkout
                 <ArrowRight className="w-4 h-4" />

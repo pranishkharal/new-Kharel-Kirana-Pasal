@@ -609,7 +609,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 active:scale-99 text-white font-bold text-sm py-3.5 px-6 rounded-xl shadow-lg transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 bg-[#114B2F] hover:bg-[#17603C] active:scale-99 text-[#FFFDF9] font-extrabold text-sm py-3.5 px-6 rounded-xl shadow-lg transition-all disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <span>Submitting Pickup Order...</span>

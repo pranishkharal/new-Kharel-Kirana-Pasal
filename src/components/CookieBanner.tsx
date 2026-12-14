@@ -37,7 +37,7 @@ export default function CookieBanner() {
     <div
       role="region"
       aria-label="Storage and privacy notice"
-      className={`fixed left-3 right-3 sm:left-4 sm:right-auto sm:max-w-md z-30 transition-all ${
+      className={`fixed right-3 left-3 sm:left-auto sm:right-4 sm:max-w-sm z-30 transition-all ${
         totalItems > 0 ? 'bottom-24' : 'bottom-3'
       }`}
     >

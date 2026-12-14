@@ -18,6 +18,7 @@ import {
 import { getCategories, getProducts, getShopSettings } from '@/lib/data-store';
 import ProductCard from '@/components/ProductCard';
 import QuickBundles from '@/components/QuickBundles';
+import { getCategoryVisual } from '@/components/CategoryIcon';
 
 
 export default async function HomePage() {
@@ -27,13 +28,13 @@ export default async function HomePage() {
   const allStaples = await getProducts({ inStockOnly: true });
 
   return (
-    <div className="space-y-12 sm:space-y-16 pb-16">
+    <div className="space-y-10 sm:space-y-14 pb-12">
       {/* 1. HERO SECTION */}
       <section
-        className="relative overflow-hidden bg-[#14532d] text-[#fdfcf9] pt-10 pb-14 sm:pt-14 sm:pb-20 shadow-md"
+        className="relative overflow-hidden bg-[#114B2F] text-[#FFFDF9] pt-7 pb-9 sm:pt-10 sm:pb-12 shadow-md"
         style={{
-          backgroundColor: '#14532d',
-          backgroundImage: 'linear-gradient(135deg, #14532d 0%, #166534 58%, #115e59 100%)',
+          backgroundColor: '#114B2F',
+          backgroundImage: 'linear-gradient(135deg, #114B2F 0%, #17603C 58%, #115E59 100%)',
         }}
       >
         <div className="max-w-7xl mx-auto px-4 relative z-10">
@@ -245,31 +246,35 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/shop?category=${cat.slug}`}
-              className="group bg-[#fdfcf9] rounded-2xl p-4 border border-stone-200/90 hover:border-[#14532d] hover:shadow-md transition-all flex flex-col justify-between"
-            >
-              <div>
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#14532d] flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                  <ShoppingBag className="w-5 h-5" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+          {categories.map((cat) => {
+            const { Icon, badgeBg, badgeText } = getCategoryVisual(cat.slug);
+            const itemCount = cat.product_count ?? 0;
+            return (
+              <Link
+                key={cat.id}
+                href={`/shop?category=${cat.slug}`}
+                className="group bg-[#FFFDF9] rounded-2xl p-4 border border-stone-200/90 hover:border-[#114B2F] hover:shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className={`w-10 h-10 rounded-xl ${badgeBg} ${badgeText} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-extrabold text-stone-900 text-sm sm:text-base group-hover:text-[#114B2F] transition-colors">
+                    {cat.name}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-stone-700 font-semibold mt-0.5">
+                    {cat.nepali_name}
+                  </p>
                 </div>
-                <h3 className="font-extrabold text-stone-900 text-sm sm:text-base group-hover:text-[#14532d] transition-colors">
-                  {cat.name}
-                </h3>
-                <p className="text-xs sm:text-sm text-stone-700 font-semibold mt-0.5">
-                  {cat.nepali_name}
-                </p>
-              </div>
 
-              <div className="mt-4 pt-2 border-t border-stone-200/80 flex items-center justify-between text-xs font-bold text-stone-700">
-                <span>{cat.product_count ?? 0} Items</span>
-                <ChevronRight className="w-4 h-4 text-[#14532d] group-hover:translate-x-0.5 transition-all" />
-              </div>
-            </Link>
-          ))}
+                <div className="mt-4 pt-2 border-t border-stone-200/80 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>{itemCount === 1 ? '1 Item' : `${itemCount} Items`}</span>
+                  <ChevronRight className="w-4 h-4 text-[#114B2F] group-hover:translate-x-0.5 transition-all" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -424,6 +429,7 @@ export default async function HomePage() {
                   src="/images/owners.webp"
                   alt="Owners of New Kharel Kirana Pasal, Tulsipur-9 Beluwa Dang"
                   fill
+                  sizes="(max-width: 1024px) 92vw, 45vw"
                   className="object-cover object-center"
                 />
                 <div

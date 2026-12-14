@@ -1,33 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  /* Warm, soothing paper/oatmeal daylight palette — zero glare, high contrast for all ages */
-  --background: #f4f1ea;
-  --foreground: #1c1917;
+  /* Modern Himalayan Kirana Market — warm sunlit parchment, deep spruce green, spiced gold */
+  --background: #F6F2EA;
+  --surface: #FFFDF9;
+  --surface-muted: #EAE3D5;
+  --brand: #114B2F;
+  --brand-hover: #17603C;
+  --accent: #D97706;
+  --foreground: #1B1917;
   color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", Arial, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-devanagari), "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @layer base {
   html,
   body {
-    background-color: #f4f1ea;
-    color: #1c1917;
-    font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans Devanagari", Arial, sans-serif;
+    background-color: #F6F2EA;
+    color: #1B1917;
+    font-family: var(--font-jakarta), var(--font-devanagari), "Segoe UI", system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   :focus-visible {
-    outline: 3px solid #14532d;
+    outline: 3px solid #114B2F;
     outline-offset: 2px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
