@@ -8,7 +8,7 @@ import { useCart } from '@/context/CartContext';
 
 export default function ProductDetailActions({ product }: { product: Product }) {
   const router = useRouter();
-  const { addToCart, setIsCartOpen } = useCart();
+  const { addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
@@ -25,7 +25,7 @@ export default function ProductDetailActions({ product }: { product: Product }) 
 
   const handleBuyNow = () => {
     if (isOutOfStock) return;
-    addToCart(product, quantity);
+    addToCart(product, quantity, false);
     router.push('/checkout');
   };
 

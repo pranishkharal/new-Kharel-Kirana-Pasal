@@ -77,6 +77,12 @@ export function detectImageFormatFromBytes(buf: Buffer): 'png' | 'jpg' | 'webp' 
   return null;
 }
 
+export function nepalMobile(value: unknown) {
+  if (typeof value !== 'string' || value.length > 30) return '';
+  const digits = value.replace(/[\s-]/g, '').replace(/^\+?977(?=9\d{9}$)/, '');
+  return /^9\d{9}$/.test(digits) ? digits : '';
+}
+
 export function maskPhoneNumber(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (digits.length < 6) return '***';

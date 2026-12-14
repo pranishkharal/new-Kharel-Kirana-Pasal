@@ -23,6 +23,10 @@ export default function TermsPage() {
         <p className="text-sm sm:text-base text-stone-700 leading-relaxed">
           Clear, simple neighborhood store rules for ordering groceries online and collecting them from <strong>New Kharel Kirana Pasal</strong>, Tulsipur-9, Beluwa, Dang.
         </p>
+        <p className="text-sm text-stone-700">
+          Browse and add groceries to your bag for free. To place a pickup order, sign in with Google or your phone number at checkout and provide a reachable 10-digit Nepal mobile number. We link each order to your account as described in our <Link href="/privacy" className="underline">privacy policy</Link>.
+          {' '}To create a phone account, send one SMS from your own number. We match the sender and code to verify your signup. Your mobile plan determines the cost of sending a text. The shop charges no signup fee. Use your password for later phone sign-ins.
+        </p>
       </div>
 
       <section className="bg-[#fdfcf9] border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-3 shadow-xs">

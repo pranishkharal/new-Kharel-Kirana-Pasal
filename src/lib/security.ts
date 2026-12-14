@@ -48,6 +48,7 @@ export interface PasswordResetOtp {
 }
 
 interface SecretsVault {
+  smsReceiver?: { phone: string; keyHash: string; lastReceived?: string };
   sessionSecret: string;
   receiptSecret: string;
   setupKey: string | null;
@@ -128,6 +129,45 @@ function loadVault(): SecretsVault {
 
 function saveVault(vault: SecretsVault): void {
   atomicWriteJson(SECRETS_FILE, vault);
+}
+
+export function smsReceiverStatus(phone: string) {
+  const receiver = loadVault().smsReceiver;
+  const addressFile = path.join(DATA_DIR, '.sms-bridge-host');
+  const host = fs.existsSync(addressFile) ? fs.readFileSync(addressFile, 'utf8').trim() : '';
+  return {
+    phone, paired: !!receiver && receiver.phone === phone,
+    endpoint: /^[a-z0-9.-]+\.ts\.net$/.test(host) ? 'https://' + host + ':8443/api/customer/phone/inbound' : undefined,
+    lastReceived: receiver?.phone === phone ? receiver.lastReceived : undefined,
+  };
+}
+
+export function configureSmsReceiver(phone: string | null) {
+  const vault = loadVault();
+  if (!phone) {
+    delete vault.smsReceiver;
+    saveVault(vault);
+    return;
+  }
+  const key = crypto.randomBytes(32).toString('base64url');
+  vault.smsReceiver = { phone, keyHash: crypto.createHash('sha256').update(key).digest('hex') };
+  saveVault(vault);
+  return key;
+}
+
+export function authenticateSmsReceiver(authorization: string | null, phone: string) {
+  const key = authorization?.match(/^Bearer ([\w-]{43})$/)?.[1];
+  if (!phone || !key) return false;
+  const receiver = loadVault().smsReceiver;
+  return !!receiver && receiver.phone === phone &&
+    timingSafeCompareStr(crypto.createHash('sha256').update(key).digest('hex'), receiver.keyHash);
+}
+
+export function recordSmsReceipt() {
+  const vault = loadVault();
+  if (!vault.smsReceiver) return;
+  vault.smsReceiver.lastReceived = new Date().toISOString();
+  saveVault(vault);
 }
 
 function getSigningSecret(): string {

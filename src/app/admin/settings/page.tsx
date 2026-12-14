@@ -119,6 +119,14 @@ export default function AdminSettingsPage() {
       {/* 2. Settings Form */}
       <div className="bg-white rounded-3xl border border-stone-200/80 p-6 sm:p-8 shadow-xs">
         <form onSubmit={handleSubmit} className="space-y-6 text-xs">
+          <div className="space-y-2">
+            <label htmlFor="google-client" className="font-bold text-sm">Google sign-in for customers</label>
+            <input id="google-client" className="block w-full border border-stone-300 rounded-xl p-3"
+              placeholder="Web client ID ending in .apps.googleusercontent.com"
+              value={settings.google_client_id || ''}
+              onChange={event => setSettings({ ...settings, google_client_id: event.target.value.trim() || undefined })} />
+            <p>Enter the public Web application client ID from Google Cloud. Keep the client secret private.</p>
+          </div>
           {/* Section: Business Identity */}
           <div className="space-y-4">
             <h3 className="font-bold text-stone-900 text-sm border-b border-stone-100 pb-2">
@@ -179,7 +187,7 @@ export default function AdminSettingsPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-stone-700">Direct Phone / WhatsApp</label>
+                <label className="font-bold text-stone-700">Phone / WhatsApp / Signup SMS</label>
                 <input
                   type="text"
                   required
@@ -189,6 +197,7 @@ export default function AdminSettingsPage() {
                   }
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 font-mono"
                 />
+                <p className="text-xs text-stone-600">Customers send signup texts here. Connect this Nepal mobile in Customers &amp; Payments. Changing the number requires a new connection.</p>
               </div>
 
               <div className="sm:col-span-2 space-y-1">

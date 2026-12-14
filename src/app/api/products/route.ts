@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { storeProductImage } from '@/lib/product-images';
 import { getProducts, upsertProduct } from '@/lib/data-store';
 import { getAdminSessionFromRequest, logSecurityEvent, requireAdminAuth } from '@/lib/security';
 import { sanitizeSafeUrl, sanitizeText } from '@/lib/sanitize';
@@ -12,7 +14,9 @@ export async function GET(request: Request) {
     const search = sanitizeText(searchParams.get('search'), 100) || undefined;
     const featuredOnly = searchParams.get('featured') === 'true';
     const inStockOnly = searchParams.get('inStock') === 'true';
-    const sortBy = (searchParams.get('sortBy') as any) || undefined;
+    const sort = searchParams.get('sortBy');
+    const sortBy = sort === 'featured' || sort === 'price_asc' || sort === 'price_desc' || sort === 'name'
+      ? sort : undefined;
 
     // Only authenticated admin/staff can request inactive products
     const requestedInactive = searchParams.get('includeInactive') === 'true';
@@ -29,9 +33,9 @@ export async function GET(request: Request) {
     });
 
     return NextResponse.json({ success: true, count: products.length, data: products });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, message: error.message || 'Failed to fetch products' },
+      { success: false, message: error instanceof Error ? error.message : 'Failed to fetch products' },
       { status: 500 }
     );
   }
@@ -42,7 +46,12 @@ export async function POST(request: Request) {
   if ('response' in auth) return auth.response;
 
   try {
-    const body = await request.json();
+    const multipart = request.headers.get('content-type')?.startsWith('multipart/form-data');
+    if (multipart && Number(request.headers.get('content-length')) > 6 * 1024 * 1024) {
+      return NextResponse.json({ success: false, message: 'Choose an image up to 5 MB.' }, { status: 413 });
+    }
+    const form = multipart ? await request.formData() : null;
+    const body = form ? JSON.parse(String(form.get('product'))) : await request.json();
     const name = sanitizeText(body.name, 120);
     const unit = sanitizeText(body.unit, 30);
     const category_id = sanitizeText(body.category_id, 64);
@@ -66,6 +75,8 @@ export async function POST(request: Request) {
       );
     }
 
+    const photo = form?.get('image');
+    const upload = photo != null ? await storeProductImage(photo) : null;
     const saved = await upsertProduct({
       ...body,
       name,
@@ -78,8 +89,12 @@ export async function POST(request: Request) {
       category_id,
       stock_quantity: Math.max(0, Math.floor(Number(body.stock_quantity ?? 0))),
       low_stock_threshold: Math.max(0, Math.floor(Number(body.low_stock_threshold ?? 5))),
-      image_url: sanitizeSafeUrl(body.image_url) || '/images/products/placeholder.svg',
+      image_url: upload?.url || sanitizeSafeUrl(body.image_url) || '/images/products/placeholder.svg',
+    }).catch(async (error) => {
+      await upload?.discard();
+      throw error;
     });
+    revalidatePath('/');
 
     logSecurityEvent({
       event: body.id ? 'PRODUCT_UPDATED' : 'PRODUCT_CREATED',
@@ -90,9 +105,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, data: saved }, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { success: false, message: error.message || 'Failed to save product' },
+      { success: false, message: error instanceof Error ? error.message : 'Failed to save product' },
       { status: 400 }
     );
   }

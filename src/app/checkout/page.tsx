@@ -21,13 +21,13 @@ import {
 import { useCart } from '@/context/CartContext';
 import { PaymentMethod, ShopSettings } from '@/types';
 
-const RECENT_ORDERS_STORAGE_KEY = 'nkp_recent_orders_v1';
 
 export default function CheckoutPage() {
   const { cart, subtotal, totalItems, clearCart } = useCart();
 
   const [settings, setSettings] = useState<ShopSettings | null>(null);
   const [customerName, setCustomerName] = useState('');
+  const [signedInAs, setSignedInAs] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
 
@@ -42,6 +42,14 @@ export default function CheckoutPage() {
   const [orderSuccess, setOrderSuccess] = useState<any>(null);
 
   useEffect(() => {
+    fetch('/api/customer')
+      .then(response => response.json())
+      .then(profile => {
+        setCustomerName(previous => previous || profile.name || '');
+        setSignedInAs(profile.email || profile.phone || '');
+        setCustomerPhone(previous => previous || profile.phone || '');
+      })
+      .catch(() => {});
     fetch('/api/settings')
       .then((res) => res.json())
       .then((data) => {
@@ -49,26 +57,6 @@ export default function CheckoutPage() {
       })
       .catch(() => {});
   }, []);
-
-  const saveRecentOrderToDevice = (order: any) => {
-    try {
-      const existing = JSON.parse(localStorage.getItem(RECENT_ORDERS_STORAGE_KEY) || '[]');
-      const entry = {
-        order_number: order.order_number,
-        customer_name: order.customer_name,
-        total_amount: order.total_amount,
-        payment_method: order.payment_method,
-        created_at: order.created_at,
-      };
-      const updated = [
-        entry,
-        ...existing.filter((x: any) => x.order_number !== order.order_number),
-      ].slice(0, 10);
-      localStorage.setItem(RECENT_ORDERS_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage quota errors
-    }
-  };
 
   const handleCopyAccount = (acc: string) => {
     navigator.clipboard?.writeText(acc);
@@ -85,8 +73,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    const cleanPhone = customerPhone.replace(/\D/g, '');
-    if (cleanPhone.length !== 10) {
+    const cleanPhone = customerPhone.trim();
+    if (!/^9\d{9}$/.test(cleanPhone)) {
       setErrorMessage('Please provide a valid 10-digit Nepal mobile phone number (e.g., 9848113881).');
       return;
     }
@@ -128,6 +116,10 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) {
+        window.location.replace('/login?next=/checkout');
+        return;
+      }
 
       const data = await res.json();
 
@@ -135,7 +127,6 @@ export default function CheckoutPage() {
         throw new Error(data.message || 'Failed to place pickup order');
       }
 
-      saveRecentOrderToDevice(data.data);
       setOrderSuccess(data.data);
       clearCart();
     } catch (err: any) {
@@ -348,6 +339,11 @@ export default function CheckoutPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950 break-words">
+              {signedInAs && <p className="font-bold">Signed in as {signedInAs}</p>}
+              We link your order and phone number to this account so staff can contact you about pickup.{' '}
+              <Link className="underline" href="/privacy">Privacy policy</Link>
+            </div>
             {/* Full Name */}
             <div className="space-y-1">
               <label className="text-xs font-bold text-stone-700">
@@ -376,6 +372,9 @@ export default function CheckoutPage() {
                   type="tel"
                   required
                   placeholder="9848113881"
+                  autoComplete="tel-national"
+                  pattern="9[0-9]{9}"
+                  inputMode="numeric"
                   maxLength={10}
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}

@@ -19,12 +19,17 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { CustomerPaymentSummary, PaymentStatus } from '@/types';
+import ApprovePhoneSignup from '@/components/ApprovePhoneSignup';
+import SmsReceiverSetup, { type ReceiverStatus } from '@/components/SmsReceiverSetup';
 
 function AdminCustomersContent() {
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
 
   const [customers, setCustomers] = useState<CustomerPaymentSummary[]>([]);
+  const [accounts, setAccounts] = useState<Array<{ name: string; email?: string; phone?: string; joined: string }>>([]);
+  const [canApprove, setCanApprove] = useState(false);
+  const [receiver, setReceiver] = useState<ReceiverStatus>();
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [paymentFilter, setPaymentFilter] = useState<'all' | 'unpaid' | 'pending_verification' | 'paid'>('all');
@@ -45,6 +50,9 @@ function AdminCustomersContent() {
       if (data.success) {
         const list: CustomerPaymentSummary[] = data.data || [];
         setCustomers(list);
+        setAccounts(data.accounts || []);
+        setCanApprove(Array.isArray(data.accounts));
+        setReceiver(data.receiver);
         setSelectedCustomer((prev) => {
           if (prev) {
             const refreshed = list.find((c) => c.phone === prev.phone);
@@ -172,6 +180,32 @@ function AdminCustomersContent() {
         </div>
       </div>
 
+      {receiver && <SmsReceiverSetup status={receiver} onChange={setReceiver} />}
+      {canApprove && (
+        <details>
+          <summary className="cursor-pointer font-bold text-sm text-emerald-900 mb-2">Manual SMS approval</summary>
+          <ApprovePhoneSignup onApproved={() => fetchCustomers()} />
+        </details>
+      )}
+      {accounts.length > 0 && (
+        <details className="rounded-2xl border border-stone-200 bg-white p-5 text-sm">
+          <summary className="font-bold cursor-pointer">Customer accounts ({accounts.length})</summary>
+          <div className="max-h-80 overflow-y-auto divide-y divide-stone-200 mt-3">
+            {accounts.filter(account => [account.name, account.email, account.phone].some(value =>
+              value?.toLowerCase().includes(searchQuery.trim().toLowerCase())
+            )).map(account => (
+              <div key={`${account.email || account.phone}-${account.joined}`} className="py-3 flex flex-wrap justify-between gap-2">
+                <div className="min-w-0 break-words">
+                  <strong>{account.name || 'Customer'}</strong>
+                  <p>{account.email || 'Phone sign-in'}</p>
+                  <p className="text-xs text-stone-500">Joined {new Date(account.joined).toLocaleDateString()}</p>
+                </div>
+                {account.phone ? <a className="text-emerald-800 font-bold" href={'tel:' + account.phone}>{account.phone}</a> : 'No order yet'}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {feedback && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 rounded-xl text-xs font-semibold animate-in fade-in">
           {feedback}

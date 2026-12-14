@@ -9,6 +9,7 @@ import {
 } from '@/lib/security';
 import { getClientIp } from '@/lib/rate-limit';
 import { sanitizeText } from '@/lib/sanitize';
+import { currentCustomer } from '@/lib/customer';
 
 export async function GET(
   request: Request,
@@ -30,7 +31,7 @@ export async function GET(
     }
 
     const order = await getOrderById(id);
-    if (!order) {
+    if (!order || (!session && order.customer_id && order.customer_id !== currentCustomer(request)?.id)) {
       return NextResponse.json(
         { success: false, message: 'Order not found' },
         { status: 404 }

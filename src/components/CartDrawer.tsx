@@ -3,8 +3,9 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Store, AlertCircle } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Store } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { stockLimit } from '@/lib/packs';
 
 export default function CartDrawer() {
   const { cart, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, subtotal, totalItems } =
@@ -128,7 +129,7 @@ export default function CartDrawer() {
                           </span>
                           <button
                             onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.product.stock_quantity}
+                            disabled={item.quantity >= stockLimit(item.product)}
                             className="p-1 hover:bg-stone-200 text-stone-700 rounded-r-md disabled:opacity-40"
                             aria-label="Increase quantity"
                           >
@@ -180,6 +181,7 @@ export default function CartDrawer() {
 
               <Link
                 href="/checkout"
+                prefetch={false}
                 onClick={() => setIsCartOpen(false)}
                 className="w-full flex items-center justify-center gap-2 bg-[#114B2F] hover:bg-[#17603C] text-[#FFFDF9] text-sm font-extrabold py-3 px-4 rounded-xl shadow-md transition-all"
               >

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
+  MessageSquare,
   ShoppingBag,
   Package,
   Layers,
@@ -91,6 +92,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       href: '/admin/orders',
       icon: Package,
       roles: ['owner', 'admin', 'staff', 'cashier'],
+    },
+    {
+      name: 'Customer Feedback',
+      href: '/admin/feedback',
+      icon: MessageSquare,
+      roles: ['owner', 'admin'],
     },
     {
       name: 'Customers & Payments',

@@ -2,10 +2,12 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { CartItem, Product } from '@/types';
+import { stockLimit } from '@/lib/packs';
 
 interface CartContextType {
   cart: CartItem[];
   addToCart: (product: Product, quantity?: number, openDrawer?: boolean) => void;
+  addPack: (lines: CartItem[]) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -56,16 +58,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const updated = [...prev];
         const newQty = updated[existingIndex].quantity + quantity;
         // Cap to available stock
-        updated[existingIndex].quantity = Math.min(newQty, product.stock_quantity);
+        updated[existingIndex] = { product, quantity: Math.min(newQty, stockLimit(product)) };
         return updated;
       } else {
-        const initialQty = Math.min(quantity, product.stock_quantity);
+        const initialQty = Math.min(quantity, stockLimit(product));
         return [...prev, { product, quantity: initialQty }];
       }
     });
     if (openDrawer) {
       setIsCartOpen(true);
     }
+  };
+
+  const addPack = (lines: CartItem[]) => {
+    setCart(previous => {
+      const next = new Map(previous.map(line => [line.product.id, line]));
+      for (const { product, quantity } of lines) {
+        const combined = (next.get(product.id)?.quantity || 0) + quantity;
+        if (!Number.isInteger(quantity) || quantity < 1 || combined > stockLimit(product)) return previous;
+        next.set(product.id, { product, quantity: combined });
+      }
+      return Array.from(next.values());
+    });
+    setIsCartOpen(true);
   };
 
   const removeFromCart = (productId: string) => {
@@ -80,7 +95,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCart((prev) =>
       prev.map((item) => {
         if (item.product.id === productId) {
-          const validQty = Math.min(quantity, item.product.stock_quantity);
+          const validQty = Math.min(quantity, stockLimit(item.product));
           return { ...item, quantity: validQty };
         }
         return item;
@@ -104,6 +119,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         cart,
         addToCart,
+        addPack,
         removeFromCart,
         updateQuantity,
         clearCart,

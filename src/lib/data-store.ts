@@ -4,7 +4,10 @@
 // ============================================================================
 
 import fs from 'fs';
+import { createHash, randomBytes } from 'node:crypto';
 import path from 'path';
+import { hashPassword, verifyPassword } from './security';
+import { nepalMobile } from './sanitize';
 import {
   ShopSettings,
   Category,
@@ -26,7 +29,27 @@ const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DB_BACKUP_FILE = path.join(DATA_DIR, 'db.backup.json');
 
+interface CustomerAccount {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  joined: string;
+}
+
+interface PhoneSignup {
+  tokenHash: string;
+  codeHash: string;
+  phone: string;
+  shop: string;
+  expires: number;
+  registration?: { name: string; passwordHash: string };
+}
+
 interface DatabaseSchema {
+  customers?: (CustomerAccount & { passwordHash?: string })[];
+  phoneSignups?: PhoneSignup[];
+  customerSessions?: { hash: string; customerId: string; expires: number }[];
   settings: ShopSettings;
   categories: Category[];
   products: Product[];
@@ -617,6 +640,9 @@ function getMutableDb(): DatabaseSchema {
 
 // Atomic file write using temporary swap + rolling local backup + cache sync
 function saveDb(data: DatabaseSchema): void {
+  if (data.phoneSignups) {
+    data.phoneSignups = data.phoneSignups.filter(entry => entry.expires > Date.now());
+  }
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
@@ -656,6 +682,150 @@ function saveDb(data: DatabaseSchema): void {
 // ----------------------------------------------------------------------------
 // SETTINGS
 // ----------------------------------------------------------------------------
+export const sessionSeconds = 7 * 24 * 60 * 60;
+
+function sessionHash(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export function startCustomerSession(profile: Omit<CustomerAccount, 'joined'>, oldToken?: string) {
+  const db = getMutableDb();
+  db.customers ??= [];
+  const existing = db.customers.find(customer => customer.id === profile.id);
+  if (existing) Object.assign(existing, profile);
+  else db.customers.push({ ...profile, joined: new Date().toISOString() });
+  return issueCustomerSession(db, profile.id, oldToken);
+}
+
+function issueCustomerSession(db: DatabaseSchema, customerId: string, oldToken?: string) {
+  const token = randomBytes(32).toString('hex');
+  const oldHash = sessionHash(oldToken || '');
+  db.customerSessions = (db.customerSessions || []).filter(session =>
+    session.expires > Date.now() && session.hash !== oldHash);
+  db.customerSessions.push({
+    customerId, hash: sessionHash(token), expires: Date.now() + sessionSeconds * 1000,
+  });
+  saveDb(db);
+  return token;
+}
+
+export function customerForSession(token?: string) {
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const db = getDb();
+  const hash = sessionHash(token);
+  const session = db.customerSessions?.find(entry => entry.hash === hash && entry.expires > Date.now());
+  const account = session && db.customers?.find(customer => customer.id === session.customerId);
+  if (!account) return null;
+  const { id, name, email, phone, joined } = account;
+  return { id, name, email, phone, joined };
+}
+
+// Sending the short SMS code doesn't grant a session. Only the browser holding
+// the independent signup cookie can claim an approval from the shop.
+export const signupSeconds = 30 * 60;
+
+function smsCode(token: string) {
+  const value = parseInt(sessionHash('sms:' + token).slice(0, 12), 16);
+  return String(value % 100_000_000).padStart(8, '0');
+}
+
+export function pendingSignup(token?: string) {
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const hash = sessionHash(token);
+  const entry = getDb().phoneSignups?.find(item => item.tokenHash === hash && item.expires > Date.now());
+  if (!entry) return null;
+  return { phone: entry.phone, shop: entry.shop, expires: entry.expires, code: smsCode(token) };
+}
+
+export function beginPhoneSignup(phone: string, name: string, password: string, priorToken?: string) {
+  const db = getMutableDb();
+  const shop = nepalMobile(db.settings.phone);
+  if (!shop) return { error: 'Phone signup is unavailable. Please use Google.' };
+  if (shop === phone) return { error: 'Use your own mobile number, different from the shop number.' };
+  if (db.customers?.some(account => account.phone === phone)) {
+    return { error: 'This number already has an account. Sign in with your password.' };
+  }
+  const token = randomBytes(32).toString('hex');
+  const code = smsCode(token);
+  const expires = Date.now() + signupSeconds * 1000;
+  const priorHash = sessionHash(priorToken || '');
+  db.phoneSignups = (db.phoneSignups || []).filter(item => item.tokenHash !== priorHash && item.expires > Date.now());
+  if (db.phoneSignups.length >= 1000) return { error: 'Phone signup is busy. Please try later.' };
+  db.phoneSignups.push({
+    tokenHash: sessionHash(token), codeHash: sessionHash(phone + ':' + code), phone, shop, expires,
+    registration: { name, passwordHash: hashPassword(password) },
+  });
+  saveDb(db);
+  return { token, signup: { phone, shop, code, expires } };
+}
+
+export function approvePhoneSignup(sender: string, code: string) {
+  const db = getMutableDb();
+  const hash = sessionHash(sender + ':' + code);
+  const match = db.phoneSignups?.find(item => item.phone === sender && item.codeHash === hash &&
+    item.shop === nepalMobile(db.settings.phone) && item.expires > Date.now());
+  if (!match?.registration || db.customers?.some(account => account.phone === sender)) return false;
+  db.customers ??= [];
+  db.customers.push({
+    id: 'phone:' + randomBytes(16).toString('hex'), phone: sender,
+    ...match.registration, joined: new Date().toISOString(),
+  });
+  // Discard all other pending applications for this phone, including their passwords.
+  delete match.registration;
+  db.phoneSignups = db.phoneSignups?.filter(item => item.phone !== sender || item === match);
+  saveDb(db);
+  return true;
+}
+
+export function claimPhoneSignup(token: string, oldToken?: string) {
+  const hash = sessionHash(token);
+  const entry = getDb().phoneSignups?.find(item => item.tokenHash === hash && item.expires > Date.now());
+  if (!entry) return null;
+  if (entry.registration) return 'pending';
+  const db = getMutableDb();
+  const customer = db.customers?.find(account => account.phone === entry.phone);
+  if (!customer) return null;
+  db.phoneSignups = db.phoneSignups?.filter(item => item.tokenHash !== hash);
+  return issueCustomerSession(db, customer.id, oldToken);
+}
+
+export function signInByPhone(phone: string, password: string, oldToken?: string) {
+  const customer = getDb().customers?.find(account => account.phone === phone);
+  // Use the same expensive password check for an unknown number.
+  if (!verifyPassword(password, customer?.passwordHash || 'unknown:00') || !customer) return null;
+  const db = getMutableDb();
+  db.phoneSignups = db.phoneSignups?.filter(item => item.phone !== phone);
+  return issueCustomerSession(db, customer.id, oldToken);
+}
+
+export function endCustomerSession(token?: string) {
+  if (!token) return;
+  const db = getMutableDb();
+  const hash = sessionHash(token);
+  db.customerSessions = db.customerSessions?.filter(session => session.hash !== hash);
+  saveDb(db);
+}
+
+export function recentOrdersFor(id: string) {
+  return getDb().orders.filter(order => order.customer_id === id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5)
+    .map(({ order_number, total_amount }) => ({ order_number, total_amount }));
+}
+
+export function customerAccounts() {
+  const db = getDb();
+  const latest = new Map<string, Order>();
+  for (const order of db.orders) {
+    if (!order.customer_id) continue;
+    const prior = latest.get(order.customer_id);
+    if (!prior || prior.created_at < order.created_at) latest.set(order.customer_id, order);
+  }
+  return (db.customers || []).map(({ id, name, email, phone, joined }) => ({
+    name: name || latest.get(id)?.customer_name || '',
+    email, joined, phone: phone || latest.get(id)?.customer_phone,
+  })).reverse();
+}
+
 export async function getShopSettings(): Promise<ShopSettings> {
   const db = getDb();
   return { ...DEFAULT_SETTINGS, ...db.settings };
@@ -914,8 +1084,8 @@ export async function placePickupOrder(payload: OrderPlacementPayload): Promise<
     throw new Error('Customer name is required.');
   }
 
-  const cleanPhone = payload.customer_phone.replace(/\D/g, '');
-  if (cleanPhone.length < 10) {
+  const cleanPhone = payload.customer_phone.trim();
+  if (!/^9\d{9}$/.test(cleanPhone)) {
     throw new Error('A valid 10-digit Nepal mobile phone number is required (e.g. 9848113881).');
   }
 
@@ -929,7 +1099,10 @@ export async function placePickupOrder(payload: OrderPlacementPayload): Promise<
   const now = new Date().toISOString();
 
   // Validate each item against current server database prices
+  const productIds = new Set<string>();
   for (const item of payload.items) {
+    if (productIds.has(item.product_id)) throw new Error('Combine duplicate items before ordering.');
+    productIds.add(item.product_id);
     const product = db.products.find((p) => p.id === item.product_id);
     if (!product) {
       throw new Error(`Item ${item.product_id} no longer exists.`);
@@ -1008,6 +1181,8 @@ export async function placePickupOrder(payload: OrderPlacementPayload): Promise<
     id: orderId,
     order_number: orderNumber,
     customer_name: payload.customer_name.trim(),
+    customer_id: payload.customer_id,
+    customer_email: payload.customer_email,
     customer_phone: cleanPhone,
     customer_notes: payload.customer_notes?.trim() || undefined,
     subtotal,

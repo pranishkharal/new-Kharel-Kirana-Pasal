@@ -25,6 +25,7 @@ export type StockMovementType =
   | 'manual_adjustment';
 
 export interface ShopSettings {
+  google_client_id?: string;
   id: string;
   shop_name: string;
   shop_name_nepali: string;
@@ -119,6 +120,8 @@ export interface OrderStatusHistory {
 }
 
 export interface Order {
+  customer_id?: string;
+  customer_email?: string;
   id: string;
   order_number: string;
   customer_name: string;
@@ -145,6 +148,8 @@ export interface CartItem {
 }
 
 export interface OrderPlacementPayload {
+  customer_id?: string;
+  customer_email?: string;
   customer_name: string;
   customer_phone: string;
   customer_notes?: string;

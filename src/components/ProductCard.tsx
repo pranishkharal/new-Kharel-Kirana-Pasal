@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Plus, Minus, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
+import { stockLimit } from '@/lib/packs';
 
 interface ProductCardProps {
   product: Product;
@@ -32,18 +33,18 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="group bg-[#FFFDF9] rounded-2xl border border-stone-200/90 hover:border-[#114B2F]/60 hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden h-full">
+    <div className="market-product-card group rounded-2xl border transition-all duration-200 flex flex-col overflow-hidden h-full">
       {/* Image Container with only high-signal status badges */}
       <Link
         href={`/product/${product.id}`}
-        className="relative w-full aspect-4/3 bg-[#F7F3EB] overflow-hidden flex items-center justify-center p-2 border-b border-stone-200/70"
+        className="market-product-image relative w-full aspect-4/3 overflow-hidden flex items-center justify-center p-2 border-b border-stone-200/70"
       >
         <Image
           src={product.image_url || '/images/products/placeholder.svg'}
           alt={product.name}
           fill
           sizes="(max-width: 640px) 48vw, (max-width: 1024px) 30vw, 23vw"
-          className="object-contain p-2 group-hover:scale-103 transition-transform duration-300"
+          className="object-contain p-4 sm:p-5 group-hover:scale-105 transition-transform duration-300"
         />
 
         {(hasDiscount || isOutOfStock || isLowStock) && (
@@ -68,7 +69,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </Link>
 
       {/* Clean Card Body */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 bg-[#FFFDF9]">
+      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
           {product.category_name && (
             <p className="text-[10px] sm:text-[11px] font-extrabold text-[#114B2F] uppercase tracking-wider truncate">
@@ -138,7 +139,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                   e.preventDefault();
                   updateQuantity(product.id, currentQuantityInCart + 1);
                 }}
-                disabled={currentQuantityInCart >= product.stock_quantity}
+                disabled={currentQuantityInCart >= stockLimit(product)}
                 aria-label={`Add one more ${product.name}`}
                 className="w-8 h-8 sm:h-9 flex items-center justify-center text-[#114B2F] hover:bg-emerald-200/70 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
@@ -152,7 +153,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               className={`inline-flex w-full sm:w-auto items-center justify-center gap-1 min-h-8 sm:min-h-9 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shadow-xs shrink-0 ${
                 addedFeedback
                   ? 'bg-emerald-700 text-[#FFFDF9] scale-95'
-                  : 'bg-[#114B2F] text-[#FFFDF9] hover:bg-[#17603C] active:scale-95'
+                  : 'market-add active:scale-95'
               }`}
             >
               {addedFeedback ? (

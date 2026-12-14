@@ -21,12 +21,16 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
     <CartProvider>
       <Header />
       <CartDrawer />
-      <main id="main-content" tabIndex={-1} className="flex-1 w-full min-w-0 max-w-full overflow-x-clip focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full min-w-0 max-w-full overflow-x-clip bg-[#faf8f0] focus:outline-none">
         {children}
       </main>
       <Footer />
-      <CookieBanner />
-      <FloatingCartBar />
+      {pathname !== '/login' && (
+        <>
+          <CookieBanner />
+          <FloatingCartBar />
+        </>
+      )}
     </CartProvider>
   );
 }

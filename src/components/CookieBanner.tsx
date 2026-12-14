@@ -45,7 +45,7 @@ export default function CookieBanner() {
         <Cookie className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
         <div className="flex-1 space-y-2">
           <p className="text-stone-700 leading-relaxed">
-            <strong className="text-stone-900">Essential Storage Only:</strong> We only save your shopping bag on this device — zero tracking or ad cookies.{' '}
+            We use cookies for sign-in and store your bag and saved packs on this device.{' '}
             <Link href="/privacy#cookies" className="text-[#14532d] font-bold underline">
               Cookie &amp; Privacy Notice
             </Link>

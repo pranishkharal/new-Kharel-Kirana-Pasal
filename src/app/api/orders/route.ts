@@ -8,6 +8,8 @@ import {
 } from '@/lib/security';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sanitizeText } from '@/lib/sanitize';
+import { currentCustomer } from '@/lib/customer';
+import { maxOrderProducts, maxProductUnits } from '@/lib/packs';
 
 export async function GET(request: Request) {
   const auth = requireAdminAuth(request, ['owner', 'admin', 'staff', 'cashier']);
@@ -29,6 +31,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const customer = currentCustomer(request);
+  if (!customer) {
+    return NextResponse.json({ success: false, message: 'Sign in with Google or your phone number before ordering.' }, { status: 401 });
+  }
   if (!isSameOriginRequest(request)) {
     return NextResponse.json(
       { success: false, message: 'Cross-site order submission blocked.' },
@@ -51,7 +57,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 100) {
+    if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > maxOrderProducts) {
       return NextResponse.json(
         { success: false, message: 'Invalid order items list.' },
         { status: 400 }
@@ -60,7 +66,7 @@ export async function POST(request: Request) {
 
     const sanitizedItems = body.items.map((it: any) => {
       const qty = Number(it.quantity);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 500) {
+      if (!Number.isInteger(qty) || qty < 1 || qty > maxProductUnits) {
         throw new Error('Item quantity must be an integer between 1 and 500.');
       }
       return {
@@ -70,6 +76,8 @@ export async function POST(request: Request) {
     });
 
     const sanitizedPayload = {
+      customer_id: customer.id,
+      customer_email: customer.email,
       customer_name: sanitizeText(body.customer_name, 80),
       customer_phone: sanitizeText(body.customer_phone, 20),
       customer_notes: sanitizeText(body.customer_notes, 300) || undefined,

@@ -3,6 +3,7 @@ import { trackOrders } from '@/lib/data-store';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { getAdminSessionFromRequest, signReceiptToken } from '@/lib/security';
 import { maskCustomerName, maskPhoneNumber, sanitizeText } from '@/lib/sanitize';
+import { currentCustomer } from '@/lib/customer';
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);
@@ -30,8 +31,17 @@ export async function GET(request: Request) {
       );
     }
 
-    const orders = await trackOrders(query);
-    if (!orders || orders.length === 0) {
+    const adminSession = getAdminSessionFromRequest(request);
+    const customer = currentCustomer(request);
+    if (!customer && !adminSession) {
+      return NextResponse.json(
+        { success: false, message: 'Your order history is private to the account you used at checkout.' },
+        { status: 401 }
+      );
+    }
+    const orders = (await trackOrders(query)).filter(order =>
+      adminSession || (customer && (!order.customer_id || order.customer_id === customer.id)));
+    if (orders.length === 0) {
       return NextResponse.json(
         {
           success: false,
@@ -41,14 +51,15 @@ export async function GET(request: Request) {
       );
     }
 
-    const adminSession = getAdminSessionFromRequest(request);
-    const searchedByFullPhone = query.replace(/\D/g, '').length >= 10;
 
-    // Privacy-minimized DTO: mask personal PII on unauthenticated public lookup
+    // Older orders have no account link. Keep their contact and payment details private.
     const safeOrders = orders.map((order) => {
-      const canSeeReceipt = Boolean(adminSession) || searchedByFullPhone;
+      const canSeeReceipt = Boolean(adminSession) || Boolean(customer && order.customer_id === customer.id);
       return {
         ...order,
+        customer_id: undefined,
+        customer_email: undefined,
+        payment_reference: canSeeReceipt ? order.payment_reference : undefined,
         customer_name: adminSession ? order.customer_name : maskCustomerName(order.customer_name),
         customer_phone: adminSession ? order.customer_phone : maskPhoneNumber(order.customer_phone),
         customer_notes: adminSession ? order.customer_notes : undefined,

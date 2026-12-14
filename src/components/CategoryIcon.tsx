@@ -27,14 +27,21 @@ const CATEGORY_VISUALS: Record<string, CategoryVisual> = {
   'spices-seasonings': { Icon: Flame, badgeBg: 'bg-red-100', badgeText: 'text-red-900' },
   'tea-sugar': { Icon: Coffee, badgeBg: 'bg-teal-100', badgeText: 'text-teal-900' },
   'biscuits-snacks': { Icon: Cookie, badgeBg: 'bg-amber-100', badgeText: 'text-amber-950' },
-  beverages: { Icon: CupSoda, badgeBg: 'bg-rose-100', badgeText: 'text-rose-900' },
-  'puja-rituals': { Icon: Sparkles, badgeBg: 'bg-purple-100', badgeText: 'text-purple-900' },
-  'cleaning-care': { Icon: SprayCan, badgeBg: 'bg-sky-100', badgeText: 'text-sky-900' },
+  'beverages-drinks': { Icon: CupSoda, badgeBg: 'bg-rose-100', badgeText: 'text-rose-900' },
+  'puja-essentials': { Icon: Sparkles, badgeBg: 'bg-purple-100', badgeText: 'text-purple-900' },
+  'cleaning-hygiene': { Icon: SprayCan, badgeBg: 'bg-sky-100', badgeText: 'text-sky-900' },
+};
+
+const CATEGORY_ALIASES: Record<string, string> = {
+  beverages: 'beverages-drinks',
+  'puja-rituals': 'puja-essentials',
+  'cleaning-care': 'cleaning-hygiene',
 };
 
 export function getCategoryVisual(slug?: string): CategoryVisual {
-  if (slug && CATEGORY_VISUALS[slug]) {
-    return CATEGORY_VISUALS[slug];
+  if (slug) {
+    const visual = CATEGORY_VISUALS[CATEGORY_ALIASES[slug] ?? slug];
+    if (visual) return visual;
   }
   return { Icon: ShoppingBag, badgeBg: 'bg-stone-200', badgeText: 'text-stone-800' };
 }

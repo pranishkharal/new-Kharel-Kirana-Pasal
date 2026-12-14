@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { Order, OrderStatus, ShopSettings } from '@/types';
 
-const RECENT_ORDERS_STORAGE_KEY = 'nkp_recent_orders_v1';
 
 function OrderTrackerContent() {
   const searchParams = useSearchParams();
@@ -35,11 +34,11 @@ function OrderTrackerContent() {
   const [loading, setLoading] = useState(false);
   const [matchedOrders, setMatchedOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [recentOrders, setRecentOrders] = useState<Pick<Order, 'order_number' | 'total_amount'>[]>([]);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [error, setError] = useState('');
 
-  // Load recent orders saved in browser and shop settings
+  // Load recent orders for the signed-in customer.
   useEffect(() => {
     fetch('/api/settings')
       .then((res) => res.json())
@@ -48,14 +47,10 @@ function OrderTrackerContent() {
       })
       .catch(() => {});
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(RECENT_ORDERS_STORAGE_KEY) || '[]');
-      if (Array.isArray(saved)) {
-        setRecentOrders(saved);
-      }
-    } catch {
-      // ignore
-    }
+    fetch('/api/customer')
+      .then(response => response.json())
+      .then(profile => setRecentOrders(profile.orders || []))
+      .catch(() => {});
   }, []);
 
   const fetchOrders = async (searchStr: string, silent = false) => {
@@ -161,7 +156,7 @@ function OrderTrackerContent() {
         </p>
       </div>
 
-      {/* 2. Search Box + Recent Device Orders */}
+      {/* Search and recent account orders */}
       <div className="bg-white p-6 rounded-3xl border border-stone-200/80 shadow-xs max-w-xl mx-auto space-y-4">
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
@@ -183,11 +178,10 @@ function OrderTrackerContent() {
           </button>
         </form>
 
-        {/* Recent Device Orders Pills */}
         {recentOrders.length > 0 && (
           <div className="pt-2 border-t border-stone-100 space-y-2">
             <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-              Recent Orders on This Device:
+              Your recent orders
             </span>
             <div className="flex flex-wrap gap-2">
               {recentOrders.slice(0, 5).map((ro) => (

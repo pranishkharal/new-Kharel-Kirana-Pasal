@@ -308,6 +308,7 @@ export default function AdminOrdersPage() {
             <div className="bg-stone-50 p-4 rounded-2xl border border-stone-200/80 space-y-1 text-xs">
               <p>
                 <strong>Customer Name:</strong> {selectedOrder.customer_name}
+                {selectedOrder.customer_email && <span className="block break-all">{selectedOrder.customer_email}</span>}
               </p>
               <p>
                 <strong>Phone Number:</strong>{' '}

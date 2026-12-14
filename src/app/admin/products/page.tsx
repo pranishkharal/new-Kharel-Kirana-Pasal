@@ -7,18 +7,14 @@ import {
   Search,
   Edit,
   Trash2,
-  Check,
   X,
-  AlertCircle,
-  ShoppingBag,
-  Filter,
+  Upload,
 } from 'lucide-react';
 import { Product, Category } from '@/types';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCat, setSelectedCat] = useState('');
 
@@ -41,28 +37,61 @@ export default function AdminProductsPage() {
   });
 
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const [removeImage, setRemoveImage] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const placeholder = '/images/products/placeholder.svg';
+  const original = editingProduct?.image_url || placeholder;
+  const preview = photo?.preview ?? (removeImage ? placeholder : original);
+
+  useEffect(() => {
+    return () => {
+      if (photo) URL.revokeObjectURL(photo.preview);
+    };
+  }, [photo]);
+
+  const closeModal = () => {
+    setPhoto(null);
+    setPhotoError('');
+    setSaveError('');
+    setRemoveImage(false);
+    setIsModalOpen(false);
+  };
+
+  const choosePhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+        !file.size || file.size > 5 * 1024 * 1024) {
+      setPhotoError('Choose a JPG, PNG or WebP image up to 5 MB.');
+      return;
+    }
+    setPhotoError('');
+    setSaveError('');
+    setRemoveImage(false);
+    setPhoto({ file, preview: URL.createObjectURL(file) });
+  };
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [prodRes, catRes] = await Promise.all([
-        fetch('/api/products?includeInactive=true'),
-        fetch('/api/categories'),
-      ]);
-      const prods = await prodRes.json();
-      const cats = await catRes.json();
+  const fetchData = (signal?: AbortSignal) => {
+    return Promise.all([
+      fetch('/api/products?includeInactive=true', { signal }).then((res) => res.json()),
+      fetch('/api/categories', { signal }).then((res) => res.json()),
+    ]).then(([prods, cats]) => {
+      if (signal?.aborted) return;
       if (prods.success) setProducts(prods.data);
       if (cats.success) setCategories(cats.data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+    }).catch((error) => {
+      if (!signal?.aborted) console.error(error);
+    });
   };
 
   useEffect(() => {
-    fetchData();
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
   }, []);
 
   const openCreateModal = () => {
@@ -105,6 +134,8 @@ export default function AdminProductsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || photoError) return;
+    setSaveError('');
     setSaving(true);
     try {
       const payload = {
@@ -121,13 +152,15 @@ export default function AdminProductsPage() {
         low_stock_threshold: parseInt(formData.low_stock_threshold, 10),
         is_featured: formData.is_featured,
         is_active: formData.is_active,
-        image_url: editingProduct?.image_url || '/images/products/placeholder.svg',
+        image_url: removeImage ? placeholder : original,
       };
 
+      const body = new FormData();
+      body.set('product', JSON.stringify(payload));
+      if (photo) body.set('image', photo.file);
       const res = await fetch('/api/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body,
       });
 
       const data = await res.json();
@@ -136,10 +169,10 @@ export default function AdminProductsPage() {
       }
 
       setFeedback(editingProduct ? 'Product updated successfully' : 'New product created successfully');
-      setIsModalOpen(false);
+      closeModal();
       fetchData();
-    } catch (err: any) {
-      alert('Error: ' + err.message);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to save product');
     } finally {
       setSaving(false);
       setTimeout(() => setFeedback(null), 3000);
@@ -155,8 +188,8 @@ export default function AdminProductsPage() {
         setFeedback('Product deactivated');
         fetchData();
       }
-    } catch (err: any) {
-      alert('Error deactivating: ' + err.message);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to deactivate product');
     }
   };
 
@@ -334,13 +367,15 @@ export default function AdminProductsPage() {
       {/* 4. Add/Edit Product Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6">
+          <div className="bg-white rounded-3xl border border-stone-200 shadow-2xl max-w-2xl w-full my-auto p-5 sm:p-7 space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h2 className="text-lg font-black text-stone-900">
                 {editingProduct ? 'Edit Grocery Product' : 'Add New Grocery Product'}
               </h2>
               <button
-                onClick={() => setIsModalOpen(false)}
+                aria-label="Close product editor"
+                disabled={saving}
+                onClick={closeModal}
                 className="p-1 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100"
               >
                 <X className="w-5 h-5" />
@@ -348,6 +383,46 @@ export default function AdminProductsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              <div className="flex items-center gap-4 p-3 bg-stone-50 rounded-2xl border border-stone-200">
+                <Image
+                  src={preview}
+                  alt="Product image preview"
+                  width={88}
+                  height={88}
+                  unoptimized
+                  className="size-20 shrink-0 object-contain bg-white border border-stone-200 rounded-xl"
+                  onError={() => {
+                    if (photo) setPhotoError('Could not open this image. Choose another file.');
+                  }}
+                />
+                <div className="min-w-0 space-y-2">
+                  <p className="font-bold text-stone-800">Product image</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 rounded-lg px-3 py-2 bg-emerald-700 text-white font-bold cursor-pointer hover:bg-emerald-800 focus-within:ring-2 focus-within:ring-emerald-500 focus-within:ring-offset-2">
+                      <Upload size={15} aria-hidden="true" />
+                      {preview === placeholder ? 'Choose image' : 'Change image'}
+                      <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={choosePhoto} />
+                    </label>
+                    {(photo || photoError || original !== placeholder) && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        className="font-bold text-stone-600 hover:underline"
+                        onClick={() => {
+                          setRemoveImage(!photo && !photoError && !removeImage);
+                          setPhoto(null);
+                          setPhotoError('');
+                          setSaveError('');
+                        }}
+                      >
+                        {photo || photoError || removeImage ? 'Undo' : 'Remove'}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-stone-600 break-words">{photo?.file.name || 'JPG, PNG or WebP up to 5 MB'}</p>
+                  {photoError && <p role="alert" className="text-red-700">{photoError}</p>}
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Product Name */}
                 <div className="space-y-1">
@@ -514,17 +589,19 @@ export default function AdminProductsPage() {
               </div>
 
               {/* Modal Actions */}
+              {saveError && <p role="alert" className="text-red-700">{saveError}</p>}
               <div className="pt-4 border-t border-stone-100 flex justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  disabled={saving}
+                  onClick={closeModal}
                   className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 hover:bg-stone-50 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || Boolean(photoError)}
                   className="px-6 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-xs transition-colors disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingProduct ? 'Update Product' : 'Create Product'}

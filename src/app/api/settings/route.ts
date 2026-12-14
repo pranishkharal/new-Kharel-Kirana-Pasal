@@ -3,13 +3,14 @@ import { getShopSettings, updateShopSettings } from '@/lib/data-store';
 import { getAdminSessionFromRequest, logSecurityEvent, requireAdminAuth } from '@/lib/security';
 import { getClientIp } from '@/lib/rate-limit';
 import { sanitizeSafeUrl, sanitizeText } from '@/lib/sanitize';
+import { currentCustomer } from '@/lib/customer';
 
 export async function GET(request: Request) {
   try {
     const settings = await getShopSettings();
     const isAdmin = Boolean(getAdminSessionFromRequest(request));
 
-    if (!isAdmin && !settings.mobile_banking_enabled) {
+    if (!isAdmin && (!settings.mobile_banking_enabled || !currentCustomer(request))) {
       return NextResponse.json({
         success: true,
         data: {
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
           bank_account_name: null,
           bank_account_number: null,
           bank_branch: null,
+          mobile_banking_instructions: null,
           mobile_banking_qr_url: null,
         },
       });
@@ -41,6 +43,13 @@ export async function PATCH(request: Request) {
     const body = await request.json();
 
     const sanitizedUpdate: Record<string, unknown> = {};
+    if (body.google_client_id !== undefined) {
+      const id = String(body.google_client_id).trim();
+      if (!/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)) {
+        return NextResponse.json({ success: false, message: 'Enter a valid Google Web client ID.' }, { status: 400 });
+      }
+      sanitizedUpdate.google_client_id = id;
+    }
     const textFields: Array<[string, number]> = [
       ['shop_name', 120],
       ['shop_name_nepali', 120],

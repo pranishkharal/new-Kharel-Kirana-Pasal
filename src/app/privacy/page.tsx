@@ -21,7 +21,7 @@ export default function PrivacyPage() {
           Privacy Policy &amp; Cookie Notice
         </h1>
         <p className="text-sm sm:text-base text-stone-700 leading-relaxed">
-          At <strong>New Kharel Kirana Pasal</strong> (न्यु खरेल किराना पसल), Tulsipur-9, Beluwa, Dang, we collect only the minimum information required to pack your grocery order and verify counter pickup.
+          At <strong>New Kharel Kirana Pasal</strong> (न्यु खरेल किराना पसल), Tulsipur-9, Beluwa, Dang, we use the information you provide to prepare pickup orders and respond to feedback.
         </p>
       </div>
 
@@ -31,15 +31,24 @@ export default function PrivacyPage() {
           1. Data Minimization — What We Collect
         </h2>
         <p className="text-sm text-stone-700 leading-relaxed">
-          When you place a Shop Pickup order, we only ask for strictly necessary details:
+          You can browse, fill your bag and send feedback without an account. At checkout, sign in with Google or a phone account. We store your name and signup date. Google sign-in also gives us your Google account ID and verified email. Google and phone accounts have separate order histories, even if you use the same pickup number. Owners and admins can see registered accounts, including those without orders.
+        </p>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          For phone signup we store your mobile number, name and a salted password hash. You send a signup code from that number to the shop phone. Your carrier’s SMS rate applies. When connected, the phone forwards your sender number and signup message to the shop server over a private connection for automatic matching. An owner or admin can also check the original text if needed. Codes expire after 30 minutes. We clear expired requests on the next database update. Later sign-ins use your number and password.
+        </p>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          We link your account and, if available, your email to your order. Authorized shop staff can see order details to manage pickup, payments and support. We ask for the following details at checkout.
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-sm text-stone-700">
           <li><strong>Full Name:</strong> So our counter team prepares your order under the right name.</li>
-          <li><strong>10-Digit Mobile Phone Number:</strong> For order lookup, confirmation, and counter verification.</li>
+          <li><strong>Required Nepal mobile number</strong> for pickup calls, order lookup and counter verification. We use the number you enter at checkout.</li>
           <li><strong>Optional Pickup Notes / Mobile Banking Reference:</strong> Only if you add packing notes or choose QR / Mobile Banking payment verification.</li>
         </ul>
         <p className="text-sm text-stone-700 leading-relaxed">
-          We do <strong>not</strong> sell or share your phone number with external advertisers, do not display your full phone number or private notes on public order tracking pages (public tracking masks names and digits), and do not collect home delivery addresses.
+          Feedback uses your account name when signed in. If Google provides no name, we form a display name from the part of your email before the @ sign. Guests can leave their name blank. We store the name, message, photos or videos and our reply on the shop server. Only the owner and admins can open attachments. Anyone with your private feedback code can read the message and our reply. Keep the code safe.
+        </p>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          We keep your account and order data for returning visits, pickup support and payment records. You can request review or deletion below. We never sell your details to advertisers.
         </p>
       </section>
 
@@ -52,11 +61,12 @@ export default function PrivacyPage() {
           2. Cookies &amp; Browser Storage
         </h2>
         <p className="text-sm text-stone-700 leading-relaxed">
-          The customer storefront uses <strong>zero advertising or third-party tracking cookies</strong> and runs no third-party analytics pixels.
+          The sign-in page loads Google Identity Services. Google processes sign-in requests and may use cookies under its{' '}
+          <a href="https://policies.google.com/privacy" className="underline">privacy policy</a>. Your Google password stays with Google.
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-sm text-stone-700">
           <li>
-            <strong>Essential Browser Storage (`localStorage`):</strong> Used strictly to keep items in your Shopping Bag (`nkp_shopping_cart_v1`) and display your own recent order numbers on your device (`nkp_recent_orders_v1`). Clearing browser storage removes these immediately.
+            <strong>Customer cookies and local storage.</strong> Temporary cookies help verify Google sign-in for ten minutes and connect phone signup to your browser for up to 30 minutes. A protected session cookie keeps you signed in for up to seven days. Sign out to end the session on this browser. Your shopping bag, saved pack names and contents, and storage notice preference stay in this browser until you remove them. Other people using the same browser can see your saved packs.
           </li>
           <li>
             <strong>Staff Portal Session Cookie:</strong> Protected shop management routes (`/admin`) issue a strictly necessary `HttpOnly` session cookie solely for authorized shop staff authentication.
@@ -74,7 +84,7 @@ export default function PrivacyPage() {
             <strong>Household &amp; Adult Shoppers:</strong> This ordering website is intended for adults and household buyers placing store pickup orders. We do not knowingly collect personal profiles from children under age 13 (or applicable local age of consent); minors should browse only with a parent or guardian.
           </li>
           <li>
-            <strong>Zero Unsolicited Marketing:</strong> Optional email or phone details are used only when needed for your pickup order or direct inquiry, never for unsolicited promotional lists. If you ever receive any store message in error, reply or call us to opt out immediately.
+            We use your contact details for account access, orders and support. We never add you to unsolicited marketing lists.
           </li>
         </ul>
       </section>
@@ -92,7 +102,7 @@ export default function PrivacyPage() {
           4. Request Data Access, Correction, or Deletion
         </h2>
         <p className="text-sm text-stone-100 leading-relaxed">
-          You may ask to review, update, or remove your saved phone number, name, or notes from active store records at any time (subject only to legal/tax bookkeeping rules for completed paid counter sales).
+          Contact the shop to request access, corrections or deletion of your account, email, phone, feedback or notes. We may need to retain transaction records for bookkeeping.
         </p>
         <div className="bg-[#fdfcf9] text-stone-900 rounded-2xl p-4 sm:p-5 text-sm space-y-1.5">
           <p><strong>Shop:</strong> New Kharel Kirana Pasal (Tulsipur-9, Beluwa, Dang, Nepal)</p>
