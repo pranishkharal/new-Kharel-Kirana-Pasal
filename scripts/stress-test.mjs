@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -90,11 +91,17 @@ async function main() {
     console.log(`[PASS] ${totalGets}/${totalGets} concurrent GET requests returned HTTP 200 in ${elapsedMs}ms`);
 
     // 3. Concurrency Race Condition & Oversell Test:
-    // Set stock on prod-02 to 3 units, fire 10 parallel order requests (quantity 1 each)
+    // Set stock on prod-02 to 3 units, inject an isolated test customer session, and fire 10 parallel order requests (quantity 1 each)
     const dbFile = path.join(dataDir, 'db.json');
     const dbData = JSON.parse(fs.readFileSync(dbFile, 'utf-8'));
     const targetProduct = dbData.products.find((p) => p.id === 'prod-02') || dbData.products[0];
     targetProduct.stock_quantity = 3;
+    const stressToken = crypto.randomBytes(32).toString('hex');
+    const stressTokenHash = crypto.createHash('sha256').update(stressToken).digest('hex');
+    dbData.customers ??= [];
+    dbData.customerSessions ??= [];
+    dbData.customers.push({ id: 'stress-customer', name: 'Stress Tester', phone: '9848000000', joined: new Date().toISOString() });
+    dbData.customerSessions.push({ customerId: 'stress-customer', hash: stressTokenHash, expires: Date.now() + 3600_000 });
     fs.writeFileSync(dbFile, JSON.stringify(dbData, null, 2), 'utf-8');
 
     const orderAttempt = (i) =>
@@ -103,6 +110,7 @@ async function main() {
         headers: {
           'Content-Type': 'application/json',
           Origin: BASE_URL,
+          Cookie: `nkp_customer=${stressToken}`,
           'X-Forwarded-For': `10.0.0.${10 + i}`,
         },
         body: JSON.stringify({

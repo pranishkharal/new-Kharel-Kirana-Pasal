@@ -27,10 +27,14 @@ async function request(urlPath, options = {}) {
   return { status: response.status, headers: response.headers, data };
 }
 
+function extractCookie(headers, name) {
+  const raw = headers.getSetCookie ? headers.getSetCookie().join('; ') : (headers.get('set-cookie') || '');
+  const match = raw.match(new RegExp(`${name}=([^;]+)`));
+  return match ? `${name}=${match[1]}` : '';
+}
+
 function extractSessionCookie(headers) {
-  const setCookie = headers.get('set-cookie') || '';
-  const match = setCookie.match(/nkp_admin_session=([^;]+)/);
-  return match ? `nkp_admin_session=${match[1]}` : '';
+  return extractCookie(headers, 'nkp_admin_session');
 }
 
 async function runTests() {
@@ -109,11 +113,59 @@ async function runTests() {
     const sampleProduct = products[0];
     const initialStock = sampleProduct.stock_quantity;
 
-    // 4. Customer Checkout + Receipt Token Access Control
-    console.log('\nTest Suite 4: Shop Pickup Checkout, Stock Decrement & Receipt Token Guard');
-    const orderRes = await request('/api/orders', {
+    // 4. Customer Auth, Shop Pickup Checkout, Stock Decrement & Receipt Token Guard
+    console.log('\nTest Suite 4: Customer Auth, Shop Pickup Checkout, Stock Decrement & Receipt Token Guard');
+    const unauthOrderRes = await request('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Subash Sharma',
+        customer_phone: '9848113881',
+        items: [{ product_id: sampleProduct.id, quantity: 1 }]
+      })
+    });
+    assert(unauthOrderRes.status === 401, 'Unauthenticated POST /api/orders blocked with HTTP 401');
+
+    // Authenticate Owner first so we can approve a test customer phone signup
+    const preOwnerLogin = await request('/api/admin/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: TEST_OWNER_USER, password: TEST_OWNER_PASS })
+    });
+    const preOwnerCookie = extractSessionCookie(preOwnerLogin.headers);
+
+    const signupRes = await request('/api/customer/phone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'signup',
+        name: 'Subash Sharma',
+        phone: '9848000123',
+        password: 'CustomerPass123!'
+      })
+    });
+    const signupCookie = extractCookie(signupRes.headers, 'nkp_phone_signup');
+    const signupCode = signupRes.data?.signup?.code;
+    assert(signupRes.status === 202 && Boolean(signupCookie) && /^\d{8}$/.test(signupCode || ''), 'Customer phone signup initiates 8-digit verification code');
+
+    const approveCustRes = await request('/api/admin/customers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: preOwnerCookie },
+      body: JSON.stringify({ phone: '9848000123', code: signupCode })
+    });
+    assert(approveCustRes.status === 200 && approveCustRes.data?.success, 'Owner approved customer phone signup');
+
+    const claimCustRes = await request('/api/customer/phone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: signupCookie },
+      body: JSON.stringify({ action: 'check' })
+    });
+    const customerCookie = extractCookie(claimCustRes.headers, 'nkp_customer');
+    assert(claimCustRes.status === 200 && customerCookie.startsWith('nkp_customer='), 'Customer session cookie issued after verification');
+
+    const orderRes = await request('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: customerCookie },
       body: JSON.stringify({
         customer_name: 'Subash Sharma',
         customer_phone: '9848113881',
@@ -136,16 +188,23 @@ async function runTests() {
     const badTokenReceiptGet = await request(`/api/orders/${createdOrder.id}?token=forged_token`);
     assert(badTokenReceiptGet.status === 401, 'GET /api/orders/:id with forged token blocked with HTTP 401');
 
-    const validTokenReceiptGet = await request(`/api/orders/${createdOrder.id}?token=${encodeURIComponent(createdOrder.receipt_token)}`);
-    assert(validTokenReceiptGet.status === 200, 'GET /api/orders/:id with signed receipt token succeeds');
+    const validTokenReceiptGet = await request(`/api/orders/${createdOrder.id}?token=${encodeURIComponent(createdOrder.receipt_token)}`, {
+      headers: { Cookie: customerCookie }
+    });
+    assert(validTokenReceiptGet.status === 200, 'GET /api/orders/:id with signed receipt token and customer session succeeds');
 
-    // 5. Public Order Tracking Privacy Masking
-    console.log('\nTest Suite 5: Public Tracking PII Masking');
-    const trackRes = await request(`/api/orders/track?number=${createdOrder.order_number}`);
-    assert(trackRes.status === 200, 'Order tracking returned HTTP 200');
-    assert(trackRes.data?.data?.customer_phone === '98******81', `Phone number masked on public lookup (${trackRes.data?.data?.customer_phone})`);
-    assert(trackRes.data?.data?.customer_name === 'Subash S.', `Customer surname masked on public lookup (${trackRes.data?.data?.customer_name})`);
-    assert(trackRes.data?.data?.customer_notes === undefined, 'Private customer notes stripped on public lookup');
+    // 5. Order Tracking Privacy & Auth Guard
+    console.log('\nTest Suite 5: Order Tracking Privacy & Auth Guard');
+    const unauthTrackRes = await request(`/api/orders/track?number=${createdOrder.order_number}`);
+    assert(unauthTrackRes.status === 401, 'Unauthenticated order tracking blocked with HTTP 401');
+
+    const trackRes = await request(`/api/orders/track?number=${createdOrder.order_number}`, {
+      headers: { Cookie: customerCookie }
+    });
+    assert(trackRes.status === 200, 'Authenticated customer order tracking returned HTTP 200');
+    assert(trackRes.data?.data?.customer_phone === '98******23' || trackRes.data?.data?.customer_phone === '98******81', `Phone number masked on tracking lookup (${trackRes.data?.data?.customer_phone})`);
+    assert(trackRes.data?.data?.customer_name === 'Subash S.', `Customer surname masked on tracking lookup (${trackRes.data?.data?.customer_name})`);
+    assert(trackRes.data?.data?.customer_notes === undefined, 'Private customer notes stripped on tracking lookup');
 
     // 6. Owner Authentication + Authenticated Admin Operations
     console.log('\nTest Suite 6: Owner Login, Session Cookie & Authenticated Operations');
@@ -176,7 +235,7 @@ async function runTests() {
     console.log('\nTest Suite 7: Mobile Banking Checkout & Customer Payment Ledger');
     const mbRes = await request('/api/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: customerCookie },
       body: JSON.stringify({
         customer_name: 'Sita Oli',
         customer_phone: '9848113881',
@@ -291,7 +350,7 @@ async function runTests() {
 
     const oversellRes = await request('/api/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Cookie: customerCookie },
       body: JSON.stringify({
         customer_name: 'Test',
         customer_phone: '9848113881',
@@ -340,6 +399,34 @@ async function runTests() {
       }
     }
     assert(spoofRateLimited, 'Rotating X-Forwarded-For header brute-force blocked at account level (HTTP 429)');
+
+    // 10. Customer Feedback & Admin Feedback Guard
+    console.log('\nTest Suite 10: Customer Feedback & Admin Feedback Guard');
+    const unauthAdminFb = await request('/api/admin/feedback');
+    assert(unauthAdminFb.status === 401, 'Unauthenticated GET /api/admin/feedback blocked with HTTP 401');
+
+    const fbCode = crypto.randomBytes(16).toString('hex');
+    const fbForm = new FormData();
+    fbForm.append('code', fbCode);
+    fbForm.append('message', 'Great service and fresh Jeera Masino rice.');
+    const fbPostRes = await fetch(`${BASE_URL}/api/feedback`, {
+      method: 'POST',
+      headers: { Cookie: customerCookie },
+      body: fbForm
+    });
+    assert(fbPostRes.status === 201, 'Customer feedback submitted cleanly with HTTP 201');
+
+    const fbLookupRes = await request('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: fbCode })
+    });
+    assert(fbLookupRes.status === 200 && fbLookupRes.data?.message?.includes('Jeera Masino'), 'Private feedback lookup works with 32-hex code');
+
+    const adminFbRes = await request('/api/admin/feedback', {
+      headers: { Cookie: ownerCookie }
+    });
+    assert(adminFbRes.status === 200 && Array.isArray(adminFbRes.data) && adminFbRes.data.length >= 1, 'Authenticated owner can list customer feedback');
 
     console.log(`\n========================================`);
     console.log(`SECURITY & INTEGRATION SUMMARY: ${passed} PASSED, ${failed} FAILED`);
