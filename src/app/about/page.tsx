@@ -44,6 +44,7 @@ export default function AboutPage() {
                 src="/images/owners.webp"
                 alt="Owners of New Kharel Kirana Pasal, Tulsipur-9 Beluwa, Dang"
                 fill
+                sizes="(max-width: 1024px) 92vw, 40vw"
                 className="object-cover object-center"
               />
               <div
