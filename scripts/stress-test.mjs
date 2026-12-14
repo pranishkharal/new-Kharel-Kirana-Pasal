@@ -72,9 +72,9 @@ async function main() {
     }
     console.log('[PASS] /api/health returned 200 ok');
 
-    // 2. High-concurrency read load (250 parallel requests across storefront + APIs)
+    // 2. High-concurrency read load (500 parallel requests across storefront + APIs)
     const endpoints = ['/', '/shop', '/privacy', '/terms', '/api/products', '/api/categories', '/api/health'];
-    const totalGets = 250;
+    const totalGets = 500;
     const t0 = Date.now();
     const responses = await Promise.all(
       Array.from({ length: totalGets }, (_, idx) => {

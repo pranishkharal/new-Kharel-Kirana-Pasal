@@ -112,6 +112,23 @@ export async function POST(request: Request) {
         continue;
       }
 
+      const rawDiscount = row.discount_price !== undefined && row.discount_price !== null
+        ? String(row.discount_price).trim()
+        : '';
+      let parsedDiscount: number | null = null;
+      if (rawDiscount !== '') {
+        parsedDiscount = parseFloat(rawDiscount);
+        if (isNaN(parsedDiscount) || parsedDiscount < 0 || parsedDiscount >= price) {
+          results.failedCount++;
+          results.errors.push({
+            rowNumber: rowNum,
+            sku,
+            reason: `Invalid discount_price "${row.discount_price}". Must be non-negative and below regular price.`,
+          });
+          continue;
+        }
+      }
+
       let matchedCategory = categories.find(
         (c) =>
           c.name.toLowerCase() === categoryName.toLowerCase() ||
@@ -127,7 +144,7 @@ export async function POST(request: Request) {
           category_id: matchedCategory.id,
           description: sanitizeText(row.description, 500),
           price,
-          discount_price: row.discount_price ? parseFloat(row.discount_price) : null,
+          discount_price: parsedDiscount,
           unit,
           stock_quantity: isNaN(stock) ? 0 : Math.max(0, stock),
           low_stock_threshold: row.low_stock_threshold ? Math.max(0, parseInt(row.low_stock_threshold, 10)) : 5,

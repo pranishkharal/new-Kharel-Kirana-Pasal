@@ -533,6 +533,24 @@ function createInitialSchema(): DatabaseSchema {
   };
 }
 
+// In-memory mtime-validated cache so high concurrent traffic does not block on JSON disk parses
+let cachedDb: DatabaseSchema | null = null;
+let cachedMtimeMs = 0;
+
+function renameWithRetry(src: string, dest: string): void {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.renameSync(src, dest);
+      return;
+    } catch (err: any) {
+      if ((err?.code === 'EPERM' || err?.code === 'EBUSY') && attempt < 2) {
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 // Helper to safely load or recover database without wiping real store orders
 function getDb(): DatabaseSchema {
   if (!fs.existsSync(DATA_DIR)) {
@@ -556,8 +574,15 @@ function getDb(): DatabaseSchema {
   }
 
   try {
+    const stat = fs.statSync(DB_FILE);
+    if (cachedDb && stat.mtimeMs === cachedMtimeMs) {
+      return cachedDb;
+    }
     const content = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(content);
+    const parsed = JSON.parse(content) as DatabaseSchema;
+    cachedDb = parsed;
+    cachedMtimeMs = stat.mtimeMs;
+    return parsed;
   } catch (err) {
     console.error('Error reading DB_FILE:', err);
 
@@ -586,11 +611,21 @@ function getDb(): DatabaseSchema {
   }
 }
 
-// Atomic file write using temporary swap + rolling local backup
+function getMutableDb(): DatabaseSchema {
+  return structuredClone(getDb());
+}
+
+// Atomic file write using temporary swap + rolling local backup + cache sync
 function saveDb(data: DatabaseSchema): void {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+
+  // Keep inventory logs bounded so JSON database remains compact over long-term operation
+  if (Array.isArray(data.inventoryLogs) && data.inventoryLogs.length > 5000) {
+    data.inventoryLogs = data.inventoryLogs.slice(0, 5000);
+  }
+
   const serialized = JSON.stringify(data, null, 2);
 
   // Maintain valid rolling backup before updating primary DB
@@ -600,7 +635,7 @@ function saveDb(data: DatabaseSchema): void {
       JSON.parse(existing);
       const backupTmp = `${DB_BACKUP_FILE}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
       fs.writeFileSync(backupTmp, existing, 'utf-8');
-      fs.renameSync(backupTmp, DB_BACKUP_FILE);
+      renameWithRetry(backupTmp, DB_BACKUP_FILE);
     } catch {
       // skip overwriting backup with broken file
     }
@@ -608,7 +643,14 @@ function saveDb(data: DatabaseSchema): void {
 
   const tempPath = `${DB_FILE}.tmp.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
   fs.writeFileSync(tempPath, serialized, 'utf-8');
-  fs.renameSync(tempPath, DB_FILE);
+  renameWithRetry(tempPath, DB_FILE);
+
+  cachedDb = data;
+  try {
+    cachedMtimeMs = fs.statSync(DB_FILE).mtimeMs;
+  } catch {
+    cachedMtimeMs = Date.now();
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -622,7 +664,7 @@ export async function getShopSettings(): Promise<ShopSettings> {
 export async function updateShopSettings(
   partialSettings: Partial<ShopSettings>
 ): Promise<ShopSettings> {
-  const db = getDb();
+  const db = getMutableDb();
   db.settings = {
     ...db.settings,
     ...partialSettings,
@@ -739,7 +781,7 @@ export async function getProductById(id: string): Promise<Product | null> {
 }
 
 export async function upsertProduct(product: Partial<Product> & { name: string; price: number; unit: string; category_id: string }): Promise<Product> {
-  const db = getDb();
+  const db = getMutableDb();
   const now = new Date().toISOString();
 
   if (product.id) {
@@ -798,7 +840,7 @@ export async function upsertProduct(product: Partial<Product> & { name: string; 
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
-  const db = getDb();
+  const db = getMutableDb();
   const idx = db.products.findIndex((p) => p.id === id);
   if (idx === -1) return false;
   // Mark inactive rather than hard delete to preserve historical integrity
@@ -818,7 +860,7 @@ export async function adjustProductStock(
   notes: string,
   performedBy: string = 'admin'
 ): Promise<{ product: Product; log: InventoryLog }> {
-  const db = getDb();
+  const db = getMutableDb();
   const product = db.products.find((p) => p.id === productId);
   if (!product) {
     throw new Error(`Product not found: ${productId}`);
@@ -862,7 +904,7 @@ export async function getInventoryLogs(productId?: string, limit: number = 100):
 // ORDERS & CHECKOUT (Shop Pickup Only, Cash at Counter)
 // ----------------------------------------------------------------------------
 export async function placePickupOrder(payload: OrderPlacementPayload): Promise<Order> {
-  const db = getDb();
+  const db = getMutableDb();
 
   if (!db.settings.is_accepting_orders) {
     throw new Error('The shop is currently not accepting new online orders. Please call 9848113881.');
@@ -1086,7 +1128,7 @@ export async function updateOrderStatus(
   notes: string = '',
   updatedBy: string = 'staff'
 ): Promise<Order> {
-  const db = getDb();
+  const db = getMutableDb();
   const order = db.orders.find((o) => o.id === orderId);
   if (!order) {
     throw new Error('Order not found');
@@ -1147,7 +1189,7 @@ export async function recordOrderPayment(
   paymentStatus: PaymentStatus,
   updatedBy: string = 'cashier'
 ): Promise<Order> {
-  const db = getDb();
+  const db = getMutableDb();
   const order = db.orders.find((o) => o.id === orderId);
   if (!order) {
     throw new Error('Order not found');

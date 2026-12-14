@@ -1,12 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getShopSettings, updateShopSettings } from '@/lib/data-store';
-import { logSecurityEvent, requireAdminAuth } from '@/lib/security';
+import { getAdminSessionFromRequest, logSecurityEvent, requireAdminAuth } from '@/lib/security';
 import { getClientIp } from '@/lib/rate-limit';
 import { sanitizeSafeUrl, sanitizeText } from '@/lib/sanitize';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const settings = await getShopSettings();
+    const isAdmin = Boolean(getAdminSessionFromRequest(request));
+
+    if (!isAdmin && !settings.mobile_banking_enabled) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...settings,
+          bank_name: null,
+          bank_account_name: null,
+          bank_account_number: null,
+          bank_branch: null,
+          mobile_banking_qr_url: null,
+        },
+      });
+    }
+
     return NextResponse.json({ success: true, data: settings });
   } catch (error: any) {
     return NextResponse.json(
@@ -58,15 +74,28 @@ export async function PATCH(request: Request) {
     }
     if (body.min_order_amount !== undefined) {
       const minAmt = Number(body.min_order_amount);
-      if (!isNaN(minAmt) && minAmt >= 0) {
+      if (!isNaN(minAmt) && minAmt >= 0 && minAmt <= 100000) {
         sanitizedUpdate.min_order_amount = minAmt;
+      } else {
+        return NextResponse.json(
+          { success: false, message: 'Minimum order amount must be between 0 and 100,000 NPR.' },
+          { status: 400 }
+        );
       }
     }
     if (body.mobile_banking_qr_url !== undefined) {
-      sanitizedUpdate.mobile_banking_qr_url =
-        body.mobile_banking_qr_url === null
-          ? null
-          : sanitizeSafeUrl(body.mobile_banking_qr_url);
+      if (body.mobile_banking_qr_url === null || body.mobile_banking_qr_url === '') {
+        sanitizedUpdate.mobile_banking_qr_url = null;
+      } else {
+        const cleanUrl = sanitizeSafeUrl(body.mobile_banking_qr_url);
+        if (!cleanUrl || (!cleanUrl.startsWith('/images/') && !cleanUrl.startsWith('https://'))) {
+          return NextResponse.json(
+            { success: false, message: 'QR image URL must be a local /images/ file or HTTPS URL.' },
+            { status: 400 }
+          );
+        }
+        sanitizedUpdate.mobile_banking_qr_url = cleanUrl;
+      }
     }
 
     const updated = await updateShopSettings(sanitizedUpdate);

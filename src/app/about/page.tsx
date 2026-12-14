@@ -39,7 +39,7 @@ export default function AboutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Owners Portrait */}
           <div className="lg:col-span-5">
-            <div className="relative w-full aspect-4/5 rounded-2xl overflow-hidden border-2 border-emerald-100 shadow-md bg-stone-100">
+            <div className="relative w-full max-w-md mx-auto lg:max-w-full aspect-4/3 rounded-2xl overflow-hidden border-2 border-emerald-100 shadow-md bg-stone-100">
               <Image
                 src="/images/owners.webp"
                 alt="Owners of New Kharel Kirana Pasal, Tulsipur-9 Beluwa, Dang"

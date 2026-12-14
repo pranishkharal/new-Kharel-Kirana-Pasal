@@ -141,7 +141,7 @@ export default async function HomePage() {
                     <div>
                       <p className="font-extrabold text-stone-900">Pickup Timings</p>
                       <p className="text-stone-700 leading-relaxed mt-0.5">
-                        Daily {settings.opening_time || '6:30 AM'} – {settings.closing_time || '7:30 PM'} ({settings.weekly_off_notes || 'Saturday hours may vary'})
+                        {settings.weekly_off_notes || `Daily ${settings.opening_time || '6:30 AM'} – ${settings.closing_time || '7:30 PM'} (Saturday hours may vary)`}
                       </p>
                     </div>
                   </div>

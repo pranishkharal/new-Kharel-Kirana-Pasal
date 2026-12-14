@@ -66,6 +66,29 @@ export async function POST(request: Request) {
       );
     }
 
+    // Secondary per-account lockout closes X-Forwarded-For spoofing brute force
+    const userLimitKey = `admin_login_user:${username.toLowerCase()}`;
+    const userRl = checkRateLimit(userLimitKey, 8, 15 * 60 * 1000);
+    if (!userRl.allowed) {
+      logSecurityEvent({
+        event: 'ACCOUNT_LOGIN_RATE_LIMITED',
+        actor: username,
+        ip,
+        details: `Account-level brute-force throttle triggered for "${username}".`,
+        severity: 'critical',
+      });
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Account temporarily throttled due to repeated failed attempts. Try again in ${Math.ceil(userRl.retryAfterSeconds / 60)} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(userRl.retryAfterSeconds) },
+        }
+      );
+    }
+
     const staff = authenticateStaff(username, password);
     if (!staff) {
       logSecurityEvent({
@@ -81,8 +104,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Clear failed login counter on success
+    // Clear failed login counters on success
     resetRateLimit(limitKey);
+    resetRateLimit(userLimitKey);
 
     const token = signSessionToken(staff);
     const isHttps =

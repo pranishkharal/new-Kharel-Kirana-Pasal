@@ -16,7 +16,7 @@ export default function FloatingCartBar() {
 
   return (
     <>
-      <div className="h-24" aria-hidden="true" />
+      <div className="h-28" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-3 z-40 px-3 sm:px-4 pointer-events-none">
         <div
           className="pointer-events-auto max-w-4xl mx-auto bg-[#14532d] text-[#fdfcf9] border border-emerald-700/70 rounded-2xl shadow-2xl px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-3"

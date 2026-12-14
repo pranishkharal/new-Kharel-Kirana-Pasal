@@ -79,7 +79,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.refresh();
   };
 
-  const navItems = [
+  const allNavItems = [
     {
       name: 'Dashboard Overview',
       href: '/admin',
@@ -128,7 +128,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       icon: ShieldCheck,
       roles: ['owner', 'admin', 'staff', 'cashier'],
     },
-  ].filter((item) => item.roles.includes(authUser.role));
+  ];
+
+  const navItems = allNavItems.filter((item) => item.roles.includes(authUser.role));
+  const currentRouteRule = allNavItems.find((item) =>
+    item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href)
+  );
+  const isRouteAllowed = !currentRouteRule || currentRouteRule.roles.includes(authUser.role);
 
   return (
     <div className="min-h-screen bg-stone-100 flex flex-col md:flex-row">
@@ -220,7 +226,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Admin Content Body */}
       <div className="flex-1 p-4 sm:p-8 overflow-y-auto max-w-7xl">
-        {children}
+        {isRouteAllowed ? (
+          children
+        ) : (
+          <div className="bg-white border border-red-200 rounded-3xl p-8 max-w-lg mx-auto text-center space-y-4 shadow-sm mt-8">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl font-black text-stone-900">Restricted Admin Section</h1>
+            <p className="text-sm text-stone-600">
+              Your signed-in role (<strong>{authUser.role.toUpperCase()}</strong>) does not have permission to access <code>{pathname}</code>.
+            </p>
+            <Link
+              href="/admin"
+              className="inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl"
+            >
+              Return to Admin Dashboard
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

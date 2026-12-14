@@ -278,6 +278,47 @@ async function runTests() {
     });
     assert(oversellRes.status === 400, 'Overselling / invalid quantity rejected by server');
 
+    // Negative price tampering check on PUT /api/products/:id
+    const negPriceRes = await request(`/api/products/${sampleProduct.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+      body: JSON.stringify({ price: -50 })
+    });
+    assert(negPriceRes.status === 400, 'Negative price update rejected on PUT /api/products/:id');
+
+    // Public settings privacy check when mobile banking disabled
+    const disableMbRes = await request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+      body: JSON.stringify({
+        mobile_banking_enabled: false,
+        bank_account_number: '1234567890'
+      })
+    });
+    const publicDisabledSettings = await request('/api/settings');
+    assert(
+      disableMbRes.status === 200 && publicDisabledSettings.data?.data?.bank_account_number === null,
+      'Disabled Mobile Banking hides bank account details from public /api/settings'
+    );
+
+    // IP-spoofing brute-force protection check (rotating fake X-Forwarded-For still triggers per-account lockout)
+    let spoofRateLimited = false;
+    for (let i = 0; i < 10; i++) {
+      const spoofLogin = await request('/api/admin/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Forwarded-For': `198.51.100.${20 + i}`,
+        },
+        body: JSON.stringify({ username: 'spoof_target', password: `bad_${i}` })
+      });
+      if (spoofLogin.status === 429) {
+        spoofRateLimited = true;
+        break;
+      }
+    }
+    assert(spoofRateLimited, 'Rotating X-Forwarded-For header brute-force blocked at account level (HTTP 429)');
+
     console.log(`\n========================================`);
     console.log(`SECURITY & INTEGRATION SUMMARY: ${passed} PASSED, ${failed} FAILED`);
     console.log(`========================================\n`);
@@ -293,7 +334,7 @@ async function runTests() {
 
 const realRoot = fs.realpathSync(process.cwd());
 const dataDir = path.join(realRoot, 'data');
-const backupFiles = ['db.json', '.secrets.json', 'security-audit.json', '.setup-key.txt'].map((name) => {
+const backupFiles = ['db.json', 'db.backup.json', '.secrets.json', 'security-audit.json', '.setup-key.txt'].map((name) => {
   const full = path.join(dataDir, name);
   return { full, content: fs.existsSync(full) ? fs.readFileSync(full, 'utf-8') : null };
 });
