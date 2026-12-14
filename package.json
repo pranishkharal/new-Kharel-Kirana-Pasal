@@ -8,7 +8,8 @@
     "start": "node scripts/run-next.js start",
     "lint": "eslint",
     "backup": "node scripts/backup-db.mjs",
-    "test:stress": "node scripts/stress-test.mjs"
+    "test:stress": "node scripts/stress-test.mjs",
+    "reset-owner": "node scripts/reset-owner-password.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

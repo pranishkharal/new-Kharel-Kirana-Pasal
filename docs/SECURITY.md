@@ -41,3 +41,11 @@ The platform separates the **Customer Storefront** from the **Owner/Staff Admin 
 | **Malicious File Upload** | `/api/admin/upload-qr` checks file size (`<= 5MB`), requires `owner` role, and inspects **binary magic bytes** (`PNG`, `JPEG`, `WEBP`) so disguised HTML/JS files are rejected. |
 | **CSV Formula Injection** | `escapeCsvCell()` prefixes leading `=`, `+`, `-`, `@`, `\t`, `\r` before exporting spreadsheets. |
 | **Search Engine Indexing of Admin** | `X-Robots-Tag: noindex, nofollow, noarchive` and `Cache-Control: no-store` on `/admin`, `/api/admin`, and `/receipt`. |
+
+---
+
+## 5. Forgotten Owner Password Recovery (Authorized Server Access Only)
+Because passwords are stored with one-way `scrypt` hashing (`salt:hash`), forgotten passwords cannot be viewed or decrypted. If the Owner has direct physical/terminal access to the host PC or server:
+1. **Interactive Local CLI Recovery:** Run `npm run reset-owner` in PowerShell inside the project directory. The script lists registered usernames (`staff.username`, `role`), lets the owner interactively set and confirm a new password (`>= 8` chars), rotates `token_version` to revoke older sessions, and records `OWNER_PASSWORD_RESET_CLI` in `data/security-audit.json`.
+2. **Environment Override (`.env.local` / Hosting Dashboard):** Set `ADMIN_OWNER_USERNAME` and `ADMIN_OWNER_PASSWORD` (or `ADMIN_OWNER_PASSWORD_HASH`) in environment variables and restart the server.
+3. **Brute-Force Lockout Clear:** If locked out after 5 wrong guesses (`HTTP 429`), wait 15 minutes or restart the local server process after resetting the password.
