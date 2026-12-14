@@ -32,7 +32,7 @@ export default function FloatingCartBar() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-bold text-emerald-200 uppercase tracking-wide truncate">
-                Pickup Bag • {totalItems} {totalItems === 1 ? 'Item' : 'Items'}
+                <span className="hidden sm:inline">Pickup </span>Bag • {totalItems} {totalItems === 1 ? 'Item' : 'Items'}
               </p>
               <p className="text-sm sm:text-lg font-black text-[#FFFDF9] truncate">
                 रु. {subtotal.toLocaleString('en-NP')}

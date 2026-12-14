@@ -126,13 +126,13 @@ async function runTests() {
     });
     assert(unauthOrderRes.status === 401, 'Unauthenticated POST /api/orders blocked with HTTP 401');
 
-    // Authenticate Owner first so we can approve a test customer phone signup
-    const preOwnerLogin = await request('/api/admin/auth/login', {
+    // Authenticate Owner once for customer approval and admin operations
+    const loginRes = await request('/api/admin/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: TEST_OWNER_USER, password: TEST_OWNER_PASS })
     });
-    const preOwnerCookie = extractSessionCookie(preOwnerLogin.headers);
+    const ownerCookie = extractSessionCookie(loginRes.headers);
 
     const signupRes = await request('/api/customer/phone', {
       method: 'POST',
@@ -150,7 +150,7 @@ async function runTests() {
 
     const approveCustRes = await request('/api/admin/customers', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: preOwnerCookie },
+      headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
       body: JSON.stringify({ phone: '9848000123', code: signupCode })
     });
     assert(approveCustRes.status === 200 && approveCustRes.data?.success, 'Owner approved customer phone signup');
@@ -208,13 +208,7 @@ async function runTests() {
 
     // 6. Owner Authentication + Authenticated Admin Operations
     console.log('\nTest Suite 6: Owner Login, Session Cookie & Authenticated Operations');
-    const loginRes = await request('/api/admin/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: TEST_OWNER_USER, password: TEST_OWNER_PASS })
-    });
     assert(loginRes.status === 200 && loginRes.data?.success, 'Owner authenticated with HTTP 200');
-    const ownerCookie = extractSessionCookie(loginRes.headers);
     assert(ownerCookie.startsWith('nkp_admin_session='), 'Signed HttpOnly session cookie issued');
 
     const preparingRes = await request(`/api/orders/${createdOrder.id}`, {
