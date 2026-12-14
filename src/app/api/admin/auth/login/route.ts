@@ -56,12 +56,12 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const username = sanitizeText(body.username, 64);
+    const username = sanitizeText(body.username, 160);
     const password = typeof body.password === 'string' ? body.password.slice(0, 128) : '';
 
     if (!username || !password) {
       return NextResponse.json(
-        { success: false, message: 'Username and password are required.' },
+        { success: false, message: 'Username or Gmail and password are required.' },
         { status: 400 }
       );
     }
@@ -95,11 +95,11 @@ export async function POST(request: Request) {
         event: 'LOGIN_FAILED',
         actor: username || 'unknown',
         ip,
-        details: `Invalid password or unknown username "${username}".`,
+        details: `Invalid password or unknown login "${username}".`,
         severity: 'warning',
       });
       return NextResponse.json(
-        { success: false, message: 'Invalid username or password.' },
+        { success: false, message: 'Invalid username/Gmail or password.' },
         { status: 401 }
       );
     }
@@ -107,6 +107,8 @@ export async function POST(request: Request) {
     // Clear failed login counters on success
     resetRateLimit(limitKey);
     resetRateLimit(userLimitKey);
+    resetRateLimit(`admin_login_user:${staff.username}`);
+    if (staff.email) resetRateLimit(`admin_login_user:${staff.email.toLowerCase()}`);
 
     const token = signSessionToken(staff);
     const isHttps =
@@ -128,6 +130,7 @@ export async function POST(request: Request) {
         username: staff.username,
         full_name: staff.full_name,
         role: staff.role,
+        email: staff.email ?? null,
       },
     });
 

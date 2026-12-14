@@ -29,6 +29,7 @@ export interface StoredStaffAccount {
   full_name: string;
   role: AdminRole;
   phone: string;
+  email?: string | null;
   password_hash: string; // salt:scryptHex
   token_version: number;
   is_active: boolean;
@@ -36,11 +37,22 @@ export interface StoredStaffAccount {
   updated_at?: string;
 }
 
+export interface PasswordResetOtp {
+  id: string;
+  staff_id: string;
+  email: string;
+  otp_hash: string; // salt:sha256Hex
+  expires_at: number;
+  attempts: number;
+  created_at: number;
+}
+
 interface SecretsVault {
   sessionSecret: string;
   receiptSecret: string;
   setupKey: string | null;
   staff: StoredStaffAccount[];
+  resetTokens?: PasswordResetOtp[];
 }
 
 export interface AdminSessionPayload {
@@ -48,6 +60,7 @@ export interface AdminSessionPayload {
   username: string;
   full_name: string;
   role: AdminRole;
+  email?: string | null;
   token_version: number;
   iat: number;
   exp: number;
@@ -166,6 +179,16 @@ function timingSafeCompareStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+export function normalizeOptionalEmail(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return null;
+  if (trimmed.length > 160 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(trimmed)) {
+    throw new Error('Please enter a valid email address (e.g. yourname@gmail.com).');
+  }
+  return trimmed;
+}
+
 // ----------------------------------------------------------------------------
 // ENVIRONMENT / VAULT STAFF ACCOUNT MANAGEMENT
 // ----------------------------------------------------------------------------
@@ -178,12 +201,20 @@ function getEnvOwnerAccount(): StoredStaffAccount | null {
     return null;
   }
 
+  let envEmail: string | null = null;
+  try {
+    envEmail = normalizeOptionalEmail(process.env.ADMIN_OWNER_EMAIL);
+  } catch {
+    envEmail = null;
+  }
+
   return {
     id: 'env-owner-01',
     username: envUser.toLowerCase(),
     full_name: 'Shop Owner',
     role: 'owner',
     phone: '9848113881',
+    email: envEmail,
     password_hash: envHash || hashPassword(envPass!),
     token_version: 1,
     is_active: true,
@@ -203,6 +234,7 @@ export function completeInitialOwnerSetup(params: {
   full_name: string;
   password: string;
   phone?: string;
+  email?: string;
 }): StoredStaffAccount {
   if (!isSetupNeeded()) {
     throw new Error('Owner account is already initialized. Setup is locked.');
@@ -219,6 +251,8 @@ export function completeInitialOwnerSetup(params: {
     throw new Error('Username must be 3-32 characters (letters, numbers, _, ., -).');
   }
 
+  const cleanEmail = normalizeOptionalEmail(params.email);
+
   if (params.password.length < 8) {
     throw new Error('Password must be at least 8 characters long.');
   }
@@ -229,6 +263,7 @@ export function completeInitialOwnerSetup(params: {
     full_name: params.full_name.trim() || 'Shop Owner',
     role: 'owner',
     phone: params.phone?.replace(/\D/g, '') || '9848113881',
+    email: cleanEmail,
     password_hash: hashPassword(params.password),
     token_version: 1,
     is_active: true,
@@ -248,12 +283,15 @@ export function completeInitialOwnerSetup(params: {
   return newOwner;
 }
 
-export function authenticateStaff(username: string, password: string): StoredStaffAccount | null {
-  const cleanUser = username.trim().toLowerCase();
-  if (!cleanUser || !password) return null;
+export function authenticateStaff(identifier: string, password: string): StoredStaffAccount | null {
+  const cleanId = identifier.trim().toLowerCase();
+  if (!cleanId || !password) return null;
 
   const envOwner = getEnvOwnerAccount();
-  if (envOwner && envOwner.username === cleanUser) {
+  if (
+    envOwner &&
+    (envOwner.username === cleanId || (envOwner.email && envOwner.email.toLowerCase() === cleanId))
+  ) {
     if (verifyPassword(password, envOwner.password_hash)) {
       return envOwner;
     }
@@ -261,7 +299,11 @@ export function authenticateStaff(username: string, password: string): StoredSta
   }
 
   const vault = loadVault();
-  const user = vault.staff.find((s) => s.username === cleanUser && s.is_active);
+  const user = vault.staff.find(
+    (s) =>
+      s.is_active &&
+      (s.username === cleanId || (s.email && s.email.toLowerCase() === cleanId))
+  );
   if (!user) return null;
 
   if (!verifyPassword(password, user.password_hash)) {
@@ -283,6 +325,7 @@ export function createStaffAccount(params: {
   full_name: string;
   role: AdminRole;
   phone: string;
+  email?: string;
   password: string;
 }): Omit<StoredStaffAccount, 'password_hash'> {
   const vault = loadVault();
@@ -291,6 +334,7 @@ export function createStaffAccount(params: {
   if (!/^[a-z0-9_.-]{3,32}$/.test(cleanUser)) {
     throw new Error('Username must be 3-32 characters (letters, numbers, _, ., -).');
   }
+  const cleanEmail = normalizeOptionalEmail(params.email);
   if (params.password.length < 8) {
     throw new Error('Password must be at least 8 characters long.');
   }
@@ -303,6 +347,13 @@ export function createStaffAccount(params: {
   ) {
     throw new Error(`Username "${cleanUser}" already exists.`);
   }
+  if (
+    cleanEmail &&
+    (vault.staff.some((s) => s.email?.toLowerCase() === cleanEmail) ||
+      getEnvOwnerAccount()?.email?.toLowerCase() === cleanEmail)
+  ) {
+    throw new Error(`Email "${cleanEmail}" is already linked to another account.`);
+  }
 
   const account: StoredStaffAccount = {
     id: `staff-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -310,6 +361,7 @@ export function createStaffAccount(params: {
     full_name: params.full_name.trim(),
     role: params.role,
     phone: params.phone.replace(/\D/g, ''),
+    email: cleanEmail,
     password_hash: hashPassword(params.password),
     token_version: 1,
     is_active: true,
@@ -327,6 +379,7 @@ export function updateStaffStatusOrPassword(params: {
   staffId: string;
   is_active?: boolean;
   new_password?: string;
+  email?: string | null;
 }): Omit<StoredStaffAccount, 'password_hash'> {
   const vault = loadVault();
   const idx = vault.staff.findIndex((s) => s.id === params.staffId);
@@ -335,6 +388,17 @@ export function updateStaffStatusOrPassword(params: {
   }
 
   const target = vault.staff[idx];
+
+  if (params.email !== undefined) {
+    const cleanEmail = params.email === null || params.email === '' ? null : normalizeOptionalEmail(params.email);
+    if (
+      cleanEmail &&
+      vault.staff.some((s) => s.id !== target.id && s.email?.toLowerCase() === cleanEmail)
+    ) {
+      throw new Error(`Email "${cleanEmail}" is already linked to another account.`);
+    }
+    target.email = cleanEmail;
+  }
 
   if (params.is_active !== undefined) {
     if (target.role === 'owner' && !params.is_active) {
@@ -373,6 +437,7 @@ export function signSessionToken(user: StoredStaffAccount): string {
     username: user.username,
     full_name: user.full_name,
     role: user.role,
+    email: user.email ?? null,
     token_version: user.token_version,
     iat: now,
     exp: now + SESSION_TTL_MS,
@@ -431,6 +496,7 @@ export function verifySessionToken(token: string | undefined): AdminSessionPaylo
       ...payload,
       role: activeUser.role,
       full_name: activeUser.full_name,
+      email: activeUser.email ?? null,
     };
   } catch {
     return null;
@@ -586,4 +652,137 @@ export function getSecurityAuditLogs(limit: number = 100): SecurityAuditEntry[] 
   } catch {
     return [];
   }
+}
+
+// ----------------------------------------------------------------------------
+// ONE-TIME EMAIL RECOVERY CODES (6-digit salted SHA-256 OTP)
+// ----------------------------------------------------------------------------
+function hashOtpCode(salt: string, otpCode: string): string {
+  return crypto.createHash('sha256').update(`${salt}:${otpCode}`).digest('hex');
+}
+
+export function issueEmailResetOtp(identifier: string): {
+  otpCode: string;
+  email: string;
+  username: string;
+  fullName: string;
+  staffId: string;
+} | null {
+  const cleanId = identifier.trim().toLowerCase();
+  if (!cleanId) return null;
+
+  const vault = loadVault();
+  const now = Date.now();
+  const activeTokens = (vault.resetTokens || []).filter((t) => t.expires_at > now);
+
+  const target = vault.staff.find(
+    (s) =>
+      s.is_active &&
+      s.email &&
+      (s.username === cleanId || s.email.toLowerCase() === cleanId)
+  );
+
+  if (!target || !target.email) {
+    return null;
+  }
+
+  const otpCode = String(crypto.randomInt(100000, 1000000));
+  const salt = crypto.randomBytes(16).toString('hex');
+  const otpHash = `${salt}:${hashOtpCode(salt, otpCode)}`;
+
+  // Replace any older unconsumed tokens for this staff account
+  vault.resetTokens = [
+    ...activeTokens.filter((t) => t.staff_id !== target.id),
+    {
+      id: `otp-${now}-${Math.floor(Math.random() * 1000)}`,
+      staff_id: target.id,
+      email: target.email,
+      otp_hash: otpHash,
+      expires_at: now + 10 * 60 * 1000, // 10 minutes
+      attempts: 0,
+      created_at: now,
+    },
+  ];
+  saveVault(vault);
+
+  return {
+    otpCode,
+    email: target.email,
+    username: target.username,
+    fullName: target.full_name,
+    staffId: target.id,
+  };
+}
+
+export function rollbackResetOtp(staffId: string): void {
+  const vault = loadVault();
+  if (!vault.resetTokens) return;
+  vault.resetTokens = vault.resetTokens.filter((t) => t.staff_id !== staffId);
+  saveVault(vault);
+}
+
+export function verifyEmailResetOtpAndChangePassword(params: {
+  identifier: string;
+  otpCode: string;
+  newPassword: string;
+}): { username: string; email: string } {
+  const cleanId = params.identifier.trim().toLowerCase();
+  const cleanOtp = params.otpCode.trim();
+
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    throw new Error('Verification code must be a valid 6-digit number.');
+  }
+  if (!params.newPassword || params.newPassword.length < 8) {
+    throw new Error('New password must be at least 8 characters long.');
+  }
+
+  const vault = loadVault();
+  const now = Date.now();
+  vault.resetTokens = (vault.resetTokens || []).filter((t) => t.expires_at > now);
+
+  const targetIdx = vault.staff.findIndex(
+    (s) =>
+      s.is_active &&
+      s.email &&
+      (s.username === cleanId || s.email.toLowerCase() === cleanId)
+  );
+  if (targetIdx === -1) {
+    saveVault(vault);
+    throw new Error('Invalid or expired verification code.');
+  }
+
+  const target = vault.staff[targetIdx];
+  const tokenIdx = vault.resetTokens.findIndex((t) => t.staff_id === target.id);
+  if (tokenIdx === -1) {
+    saveVault(vault);
+    throw new Error('Verification code has expired or was not requested. Request a new code.');
+  }
+
+  const token = vault.resetTokens[tokenIdx];
+  token.attempts += 1;
+
+  const [salt, expectedHex] = token.otp_hash.split(':');
+  const candidateHex = salt ? hashOtpCode(salt, cleanOtp) : '';
+  const valid = Boolean(salt && expectedHex && timingSafeCompareStr(candidateHex, expectedHex));
+
+  if (!valid) {
+    if (token.attempts >= 5) {
+      vault.resetTokens.splice(tokenIdx, 1);
+      saveVault(vault);
+      throw new Error('Too many wrong code attempts. This code has been invalidated; please request a new code.');
+    }
+    vault.resetTokens[tokenIdx] = token;
+    saveVault(vault);
+    throw new Error(`Incorrect verification code (${5 - token.attempts} attempt(s) remaining).`);
+  }
+
+  // Code verified -> rotate password via scrypt, revoke all old sessions, consume token
+  target.password_hash = hashPassword(params.newPassword);
+  target.token_version += 1;
+  target.updated_at = new Date().toISOString();
+  vault.staff[targetIdx] = target;
+  vault.resetTokens = vault.resetTokens.filter((t) => t.staff_id !== target.id);
+  saveVault(vault);
+
+  return { username: target.username, email: target.email! };
 }

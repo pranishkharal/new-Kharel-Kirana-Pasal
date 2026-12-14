@@ -33,6 +33,7 @@ export async function POST(request: Request) {
       full_name: sanitizeText(body.full_name, 80),
       role: body.role as AdminRole,
       phone: sanitizeText(body.phone, 20),
+      email: sanitizeText(body.email, 160),
       password: typeof body.password === 'string' ? body.password.slice(0, 128) : '',
     });
 
@@ -79,6 +80,12 @@ export async function PATCH(request: Request) {
     const updated = updateStaffStatusOrPassword({
       staffId: targetId,
       is_active: body.is_active !== undefined ? Boolean(body.is_active) : undefined,
+      email:
+        body.email !== undefined
+          ? body.email === null
+            ? null
+            : sanitizeText(body.email, 160)
+          : undefined,
       new_password:
         typeof body.new_password === 'string' && body.new_password.length > 0
           ? body.new_password.slice(0, 128)
@@ -86,7 +93,11 @@ export async function PATCH(request: Request) {
     });
 
     logSecurityEvent({
-      event: body.new_password ? 'PASSWORD_CHANGED' : 'STAFF_STATUS_UPDATED',
+      event: body.new_password
+        ? 'PASSWORD_CHANGED'
+        : body.email !== undefined
+        ? 'RECOVERY_EMAIL_UPDATED'
+        : 'STAFF_STATUS_UPDATED',
       actor: auth.session.username,
       ip: getClientIp(request),
       details: `Updated account "${updated.username}" (active=${updated.is_active}).`,

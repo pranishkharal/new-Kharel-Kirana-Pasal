@@ -224,18 +224,40 @@ async function runTests() {
         full_name: 'Counter Cashier',
         role: 'cashier',
         phone: '9848113881',
+        email: 'cashier_test@gmail.com',
         password: 'CashierPass123!'
       })
     });
-    assert(cashierCreateRes.status === 201, 'Owner created restricted cashier account');
+    assert(cashierCreateRes.status === 201, 'Owner created restricted cashier account with Gmail');
 
     const cashierLoginRes = await request('/api/admin/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'test_cashier', password: 'CashierPass123!' })
+      body: JSON.stringify({ username: 'cashier_test@gmail.com', password: 'CashierPass123!' })
     });
     const cashierCookie = extractSessionCookie(cashierLoginRes.headers);
-    assert(cashierLoginRes.status === 200 && cashierCookie, 'Cashier authenticated cleanly');
+    assert(cashierLoginRes.status === 200 && cashierCookie, 'Cashier authenticated cleanly using Gmail address');
+
+    const unconfiguredOtpRes = await request('/api/admin/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'cashier_test@gmail.com' })
+    });
+    assert(
+      unconfiguredOtpRes.status === 503 && unconfiguredOtpRes.data?.smtpUnconfigured === true,
+      'Forgot password rejects honestly with HTTP 503 when Gmail SMTP env vars are missing'
+    );
+
+    const badResetOtpRes = await request('/api/admin/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        identifier: 'cashier_test@gmail.com',
+        otp: '000000',
+        new_password: 'NewPassword99!'
+      })
+    });
+    assert(badResetOtpRes.status === 400, 'Invalid/unissued 6-digit OTP reset rejected cleanly (HTTP 400)');
 
     const cashierSettingsTry = await request('/api/settings', {
       method: 'PATCH',

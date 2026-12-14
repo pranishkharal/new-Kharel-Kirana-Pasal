@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       username: sanitizeText(body.username, 32),
       full_name: sanitizeText(body.full_name, 80),
       phone: sanitizeText(body.phone, 20),
+      email: sanitizeText(body.email, 160),
       password: typeof body.password === 'string' ? body.password.slice(0, 128) : '',
     });
 
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
       event: 'OWNER_SETUP_COMPLETED',
       actor: owner.username,
       ip,
-      details: 'Initial Owner account initialized and setup key invalidated.',
+      details: `Initial Owner account initialized${owner.email ? ` (recovery Gmail linked)` : ''} and setup key invalidated.`,
       severity: 'critical',
     });
 
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
           username: owner.username,
           full_name: owner.full_name,
           role: owner.role,
+          email: owner.email ?? null,
         },
       },
       { status: 201 }

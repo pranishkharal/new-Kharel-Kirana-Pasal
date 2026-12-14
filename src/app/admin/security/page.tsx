@@ -11,11 +11,20 @@ import {
   Activity,
   UserCheck,
   UserX,
+  Mail,
 } from 'lucide-react';
 import { AdminRole } from '@/lib/security-types';
 
 export default function AdminSecurityPage() {
-  const [me, setMe] = useState<{ id: string; username: string; full_name: string; role: AdminRole } | null>(null);
+  const [me, setMe] = useState<{
+    id: string;
+    username: string;
+    full_name: string;
+    role: AdminRole;
+    email?: string | null;
+  } | null>(null);
+  const [gmailRecoveryEnabled, setGmailRecoveryEnabled] = useState(false);
+  const [recoveryEmail, setRecoveryEmail] = useState('');
   const [staff, setStaff] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +37,7 @@ export default function AdminSecurityPage() {
   const [staffUsername, setStaffUsername] = useState('');
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
   const [staffRole, setStaffRole] = useState<AdminRole>('cashier');
   const [staffPassword, setStaffPassword] = useState('');
 
@@ -38,8 +48,10 @@ export default function AdminSecurityPage() {
     try {
       const meRes = await fetch('/api/admin/auth/me');
       const meData = await meRes.json();
+      setGmailRecoveryEnabled(Boolean(meData.gmailRecoveryEnabled));
       if (meData.user) {
         setMe(meData.user);
+        setRecoveryEmail(meData.user.email || '');
         if (meData.user.role === 'owner') {
           const staffRes = await fetch('/api/admin/staff');
           const staffData = await staffRes.json();
@@ -90,6 +102,28 @@ export default function AdminSecurityPage() {
     }
   };
 
+  const handleRecoveryEmailSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/admin/staff', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: recoveryEmail.trim() || null }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message);
+      showMsg(
+        'ok',
+        recoveryEmail.trim()
+          ? `Recovery Gmail saved (${recoveryEmail.trim()}). You can now use it for sign-in & Forgot Password codes.`
+          : 'Recovery Gmail removed.'
+      );
+      loadData();
+    } catch (err: any) {
+      showMsg('err', err.message || 'Could not update recovery Gmail');
+    }
+  };
+
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -100,6 +134,7 @@ export default function AdminSecurityPage() {
           username: staffUsername,
           full_name: staffName,
           phone: staffPhone,
+          email: staffEmail.trim() || undefined,
           role: staffRole,
           password: staffPassword,
         }),
@@ -109,6 +144,7 @@ export default function AdminSecurityPage() {
       setStaffUsername('');
       setStaffName('');
       setStaffPhone('');
+      setStaffEmail('');
       setStaffPassword('');
       showMsg('ok', `Created ${data.data.role} account "${data.data.username}".`);
       loadData();
@@ -205,6 +241,47 @@ export default function AdminSecurityPage() {
             Env secrets &amp; vault files excluded from client bundles and Git.
           </p>
         </div>
+      </div>
+
+      {/* Recovery Gmail Card (For Sign-In & 6-Digit Forgot-Password Codes) */}
+      <div className="bg-white rounded-3xl border border-stone-200/80 p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold text-stone-900 text-base flex items-center gap-2">
+            <Mail className="w-4 h-4 text-emerald-700" />
+            Recovery Gmail for &ldquo;{me.username}&rdquo;
+          </h2>
+          <span
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+              gmailRecoveryEnabled
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-amber-50 text-amber-900 border-amber-200'
+            }`}
+          >
+            {gmailRecoveryEnabled
+              ? 'Gmail SMTP Ready (Live 6-Digit OTP Active)'
+              : 'SMTP Not Configured (.env.local Needed for Live Emails)'}
+          </span>
+        </div>
+        <form onSubmit={handleRecoveryEmailSave} className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end">
+          <div className="sm:col-span-2 space-y-1">
+            <label className="font-bold text-stone-700">
+              Gmail Address (Used for Login &amp; Password Recovery OTP)
+            </label>
+            <input
+              type="email"
+              placeholder="e.g. yourshop@gmail.com"
+              value={recoveryEmail}
+              onChange={(e) => setRecoveryEmail(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50"
+            />
+          </div>
+          <button
+            type="submit"
+            className="bg-stone-900 hover:bg-stone-800 text-white font-bold py-2.5 px-4 rounded-xl transition-colors"
+          >
+            Save Recovery Gmail
+          </button>
+        </form>
       </div>
 
       {/* Password Rotation Form (For current logged-in user) */}
@@ -306,6 +383,19 @@ export default function AdminSecurityPage() {
                 </div>
 
                 <div className="space-y-1">
+                  <label className="font-bold text-stone-700">
+                    Gmail Address (Optional — Enables Email Login &amp; Reset Codes)
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="e.g. staff@gmail.com"
+                    value={staffEmail}
+                    onChange={(e) => setStaffEmail(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50"
+                  />
+                </div>
+
+                <div className="space-y-1">
                   <label className="font-bold text-stone-700">Initial Password (min 8 chars) *</label>
                   <input
                     type="password"
@@ -340,6 +430,11 @@ export default function AdminSecurityPage() {
                       <p className="text-[11px] text-stone-500 uppercase font-semibold">
                         Role: {s.role} • {s.is_active ? 'Active' : 'Disabled'}
                       </p>
+                      {s.email && (
+                        <p className="text-[11px] text-emerald-700 font-medium">
+                          Gmail: {s.email}
+                        </p>
+                      )}
                     </div>
                     {s.id !== 'env-owner-01' && s.id !== me.id && (
                       <button
